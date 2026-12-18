@@ -1,7 +1,50 @@
+import 'package:mindpilot/export.dart';
+
 /// Helper utility that extracts what the user actually asked the AI to do,
 /// stripping out system instructions, roleplay prompts, frameworks,
-/// and prompt-engineering boilerplate.
+/// context blocks, and prompt-engineering boilerplate.
 class PromptCleanHelper {
+  static final Map<String, String> _englishTranslationCache = {};
+
+  /// Translates [text] to English if it is in another language.
+  /// Results are cached in memory so each unique prompt is translated at most once.
+  static Future<String> translateToEnglishIfNeeded(String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty ||
+        trimmed == 'No prompt recorded for this log' ||
+        trimmed == 'No prompt recorded' ||
+        trimmed == 'Could not extract prompt') {
+      return trimmed;
+    }
+
+    final cached = _englishTranslationCache[trimmed];
+    if (cached != null) return cached;
+
+    try {
+      final gemini = GeminiService();
+      final apiKey = ConfigService().openRouterApiKey;
+      if (apiKey.isNotEmpty) {
+        gemini.init(apiKey);
+      }
+
+      final result = await gemini.sendMessageOneShot(
+        'If the following user text is already in English, return it verbatim with no changes. '
+        'If it is in another language, translate it accurately into natural English. '
+        'Return ONLY the English text, with no quotes, labels, or explanations:\n\n$trimmed',
+        feature: 'admin_prompt_translate',
+        maxTokens: 300,
+        cacheKey: 'admin_translate:${trimmed.hashCode}',
+      );
+
+      final translated = (result != null && result.trim().isNotEmpty)
+          ? _cleanQuotesAndTrim(result)
+          : trimmed;
+      _englishTranslationCache[trimmed] = translated;
+      return translated;
+    } catch (_) {
+      return trimmed;
+    }
+  }
   /// Extracts the clean user question or request from a raw prompt string.
   static String extractUserPrompt(String? rawPrompt) {
     if (rawPrompt == null || rawPrompt.trim().isEmpty) {
@@ -12,7 +55,7 @@ class PromptCleanHelper {
 
     // 1. Explicit "User message:\n"..." (Decision Analyzer, ChatProcessor)
     final userMsgRegex = RegExp(
-      r'User message:\s*["\u201C]?\n*([\s\S]*?)(?:["\u201D]?\s*(?:\n\s*Framework|\n\s*Rules|\n\s*Structure|\z))',
+      r'User message:\s*["\u201C]?\n*([\s\S]*?)(?:["\u201D]?\s*(?:\n\s*Framework|\n\s*Rules|\n\s*Structure|\n\s*Context|\n\s*Instructions|\n\s*Guidelines|\n\s*Note:|\n\s*System:|\z))',
       caseSensitive: false,
     );
     final userMsgMatch = userMsgRegex.firstMatch(text);
@@ -58,7 +101,7 @@ class PromptCleanHelper {
     if (candidateMatch != null) {
       final extracted = candidateMatch.group(1)?.trim() ?? '';
       if (extracted.isNotEmpty) {
-        return 'Candidate evaluation: "${_cleanQuotesAndTrim(extracted)}"';
+        return _cleanQuotesAndTrim(extracted);
       }
     }
 
@@ -71,7 +114,7 @@ class PromptCleanHelper {
     if (contextMatch != null && text.contains('previous analysis was cut off')) {
       final extracted = contextMatch.group(1)?.trim() ?? '';
       if (extracted.isNotEmpty) {
-        return 'Continue analysis on: $extracted';
+        return _cleanQuotesAndTrim(extracted);
       }
     }
 
@@ -178,12 +221,23 @@ class PromptCleanHelper {
         continue;
       }
 
-      // Check if line is a system / role definition
+      // Check if line is a system / role / context definition
       if (trimmed.startsWith('You are') ||
           trimmed.startsWith('The user\'s name is') ||
           trimmed.startsWith('Your response style') ||
+          trimmed.startsWith('Your goal is') ||
           trimmed.startsWith('Crucial:') ||
           trimmed.startsWith('User intent:') ||
+          trimmed.startsWith('User context:') ||
+          trimmed.startsWith('Context:') ||
+          trimmed.startsWith('Memory:') ||
+          trimmed.startsWith('Recent journal:') ||
+          trimmed.startsWith('Active tasks:') ||
+          trimmed.startsWith('Current goals:') ||
+          trimmed.startsWith('Conversation history:') ||
+          trimmed.startsWith('Background:') ||
+          trimmed.startsWith('Instructions:') ||
+          trimmed.startsWith('Guidelines:') ||
           trimmed.startsWith('Detected emotion') ||
           trimmed.startsWith('User selected feeling:') ||
           trimmed.startsWith('Decision importance') ||

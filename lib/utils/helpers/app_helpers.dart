@@ -818,15 +818,24 @@ class AppHelper {
 
               AdService.instance.showRewardedAd(
                 onUserEarnedReward: (ad, reward) {
-                  Navigator.pop(context); // Dismiss spinner
+                  if (context.mounted) {
+                    Navigator.pop(context); // Dismiss spinner
+                  }
                   onReward();
                 },
                 onAdFailedToShow: () {
-                  Navigator.pop(context); // Dismiss spinner
-                  context.showInAppNotification(
-                    "Ad not ready yet. Please try again in a few seconds.",
-                    type: InAppNotificationType.error,
-                  );
+                  if (context.mounted) {
+                    Navigator.pop(context); // Dismiss spinner
+                    context.showInAppNotification(
+                      "Ad not ready yet. Please try again in a few seconds.",
+                      type: InAppNotificationType.error,
+                    );
+                  }
+                },
+                onAdDismissedWithoutReward: () {
+                  if (context.mounted) {
+                    Navigator.pop(context); // Dismiss spinner
+                  }
                 },
               );
             },
@@ -898,6 +907,11 @@ class AppHelper {
             "Ad not ready yet. Please try again in a few seconds.",
             type: InAppNotificationType.error,
           );
+        }
+      },
+      onAdDismissedWithoutReward: () {
+        if (context.mounted) {
+          Navigator.pop(context); // Dismiss spinner
         }
       },
     );

@@ -39,6 +39,17 @@ class _HomeScreenState extends State<HomeScreen> {
             force: config.forceUpdate,
           );
         }
+      } else if (mounted) {
+        final loggedInUser = context.read<AppAuthProvider>().user;
+        if (loggedInUser != null) {
+          final hasSeenGuide =
+              await SharedPrefs.getBool('MINDPILOT_GUIDE_STATUS_SHOWN') ??
+              false;
+          if (!hasSeenGuide && mounted) {
+            await SharedPrefs.setBool('MINDPILOT_GUIDE_STATUS_SHOWN', true);
+            MindPilotStatusGuideModal.show(context);
+          }
+        }
       }
 
       // Auto-fetch calendar silently for Google users
@@ -149,6 +160,50 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
     }
+  }
+
+  Widget _buildGuideStatusBar(BuildContext context, AppTheme theme) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => MindPilotStatusGuideModal.show(context),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            gradient: LinearGradient(
+              colors: [
+                theme.primaryBase.withValues(alpha: 0.18),
+                theme.primaryBase.withValues(alpha: 0.06),
+              ],
+            ),
+            border: Border.all(
+              color: theme.primaryBase.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.play_circle_outline_rounded,
+                color: theme.primaryBase,
+                size: 16,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: PrimaryText(
+                  text: 'How to use mindpilot effectively >',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: theme.accentTxt,
+                  textOverflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -283,7 +338,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 ConfigService().updateUrl;
                                             ShareService.captureAndShare(
                                               context,
-                                              text: "Keeping the momentum alive! 🔥 Day ${appStore.streak} of focus with MindPilot.\n\n$downloadUrl",
+                                              text:
+                                                  "Keeping the momentum alive! 🔥 Day ${appStore.streak} of focus with MindPilot.\n\n$downloadUrl",
                                               widget: ShareableCard(
                                                 mode: ShareableCardMode.streak,
                                                 streak: appStore.streak,
@@ -471,9 +527,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                    child: LevelProgressBar(
-                      xp: authStore.xp,
-                      level: authStore.level,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildGuideStatusBar(context, theme),
+                        8.verticalSpace,
+                        LevelProgressBar(
+                          xp: authStore.xp,
+                          level: authStore.level,
+                        ),
+                      ],
                     ),
                   ),
                   16.verticalSpace,
@@ -685,10 +748,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                             ),
                                           ),
                                           child: MarkdownBody(
-                                            data: notifStore.insightExplanation!,
+                                            data:
+                                                notifStore.insightExplanation!,
                                             styleSheet: MarkdownStyleSheet(
                                               p: GoogleFonts.inter(
-                                                color: Colors.white.withOpacity(0.9),
+                                                color: Colors.white.withOpacity(
+                                                  0.9,
+                                                ),
                                                 fontSize: 13,
                                                 height: 1.5,
                                               ),
@@ -706,17 +772,40 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 fontSize: 13,
                                                 height: 1.5,
                                               ),
-                                              blockquoteDecoration: BoxDecoration(
-                                                color: theme.errorPrimary.withOpacity(0.05),
-                                                border: Border(
-                                                  left: BorderSide(color: theme.errorPrimary, width: 3),
-                                                ),
-                                                borderRadius: BorderRadius.circular(4),
+                                              blockquoteDecoration:
+                                                  BoxDecoration(
+                                                    color: theme.errorPrimary
+                                                        .withOpacity(0.05),
+                                                    border: Border(
+                                                      left: BorderSide(
+                                                        color:
+                                                            theme.errorPrimary,
+                                                        width: 3,
+                                                      ),
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          4,
+                                                        ),
+                                                  ),
+                                              h1: TextStyle(
+                                                color: theme.primaryBase,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
                                               ),
-                                              h1: TextStyle(color: theme.primaryBase, fontSize: 16, fontWeight: FontWeight.bold),
-                                              h2: TextStyle(color: theme.primaryBase, fontSize: 15, fontWeight: FontWeight.bold),
-                                              h3: TextStyle(color: theme.primaryBase, fontSize: 14, fontWeight: FontWeight.bold),
-                                              listBullet: const TextStyle(color: Color(0xFFADFF2F)),
+                                              h2: TextStyle(
+                                                color: theme.primaryBase,
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                              h3: TextStyle(
+                                                color: theme.primaryBase,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                              listBullet: const TextStyle(
+                                                color: Color(0xFFADFF2F),
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -981,7 +1070,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               final downloadUrl = ConfigService().updateUrl;
                               ShareService.captureAndShare(
                                 context,
-                                text: "Today's wins are in! 🏆 Tracked with MindPilot.\n\n$downloadUrl",
+                                text:
+                                    "Today's wins are in! 🏆 Tracked with MindPilot.\n\n$downloadUrl",
                                 widget: ShareableCard(
                                   mode: ShareableCardMode.progress,
                                   focusTime: focusTimeText,
@@ -1813,17 +1903,28 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildMoodCheckInCard(BuildContext context, AppTheme theme) {
     final journalStore = context.watch<JournalProvider>();
     final todayDateStr = DateFormat('MMM dd, yyyy').format(DateTime.now());
-    
-    final todayCheckInIndex = journalStore.entries.indexWhere((e) =>
-        e.date == todayDateStr &&
-        e.title != null &&
-        e.title!.startsWith('Daily Check-in'));
-    
+
+    final todayCheckInIndex = journalStore.entries.indexWhere(
+      (e) =>
+          e.date == todayDateStr &&
+          e.title != null &&
+          e.title!.startsWith('Daily Check-in'),
+    );
+
     final hasCheckedIn = todayCheckInIndex != -1;
-    final todayCheckIn = hasCheckedIn ? journalStore.entries[todayCheckInIndex] : null;
+    final todayCheckIn = hasCheckedIn
+        ? journalStore.entries[todayCheckInIndex]
+        : null;
 
     final emojis = ['😫', '😤', '😕', '😐', '😊', '🤩'];
-    final emojiLabels = ['Stressed', 'Frustrated', 'Confused', 'Neutral', 'Calm', 'Excited'];
+    final emojiLabels = [
+      'Stressed',
+      'Frustrated',
+      'Confused',
+      'Neutral',
+      'Calm',
+      'Excited',
+    ];
 
     return GlassContainer(
       padding: const EdgeInsets.all(16),

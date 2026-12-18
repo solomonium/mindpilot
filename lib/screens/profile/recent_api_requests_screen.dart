@@ -572,7 +572,21 @@ class _ApiRequestItem extends StatefulWidget {
 
 class _ApiRequestItemState extends State<_ApiRequestItem> {
   bool _isExpanded = false;
-  bool _showFullPrompt = false;
+  String? _englishPrompt;
+  bool _isTranslating = false;
+
+  Future<void> _ensureEnglishPrompt(String cleanPrompt) async {
+    if (_englishPrompt != null || _isTranslating) return;
+    setState(() => _isTranslating = true);
+    final translated =
+        await PromptCleanHelper.translateToEnglishIfNeeded(cleanPrompt);
+    if (mounted) {
+      setState(() {
+        _englishPrompt = translated;
+        _isTranslating = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -596,9 +610,7 @@ class _ApiRequestItemState extends State<_ApiRequestItem> {
     final rawPrompt =
         data['prompt'] as String? ?? 'No prompt recorded for this log';
     final cleanPrompt = PromptCleanHelper.extractUserPrompt(rawPrompt);
-    final hasPromptDifferences =
-        rawPrompt.trim() != cleanPrompt.trim() && rawPrompt.trim().isNotEmpty;
-    final displayPrompt = _showFullPrompt ? rawPrompt : cleanPrompt;
+    final displayPrompt = _englishPrompt ?? cleanPrompt;
     final rawDevice = data['device'];
     final deviceStr = DeviceHelper.formatDevice(rawDevice, data);
 
@@ -611,9 +623,13 @@ class _ApiRequestItemState extends State<_ApiRequestItem> {
             if (widget.isSelectionMode) {
               widget.onToggleSelection();
             } else {
+              final nextExpanded = !_isExpanded;
               setState(() {
-                _isExpanded = !_isExpanded;
+                _isExpanded = nextExpanded;
               });
+              if (nextExpanded) {
+                _ensureEnglishPrompt(cleanPrompt);
+              }
             }
           },
           child: Row(
@@ -826,43 +842,18 @@ class _ApiRequestItemState extends State<_ApiRequestItem> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              SecondaryText(
-                text: _showFullPrompt
-                    ? 'Full Prompt (Engineering & System):'
-                    : 'User Asked AI:',
+              const SecondaryText(
+                text: 'User Asked AI:',
                 fontWeight: FontWeight.bold,
                 fontSize: 11,
-                color: _showFullPrompt ? Colors.amberAccent : Colors.white70,
+                color: Colors.white70,
               ),
-              if (hasPromptDifferences)
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    setState(() {
-                      _showFullPrompt = !_showFullPrompt;
-                    });
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.primaryBase.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: theme.primaryBase.withOpacity(0.35),
-                      ),
-                    ),
-                    child: SecondaryText(
-                      text: _showFullPrompt
-                          ? 'Show User Question'
-                          : 'View Full Prompt',
-                      color: theme.primaryBase,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+              if (_isTranslating)
+                SecondaryText(
+                  text: 'Translating...',
+                  color: theme.primaryBase,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
                 ),
             ],
           ),
@@ -875,17 +866,13 @@ class _ApiRequestItemState extends State<_ApiRequestItem> {
               color: Colors.white.withOpacity(0.04),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: _showFullPrompt
-                    ? Colors.amberAccent.withOpacity(0.2)
-                    : Colors.white.withOpacity(0.08),
+                color: Colors.white.withOpacity(0.08),
               ),
             ),
             child: SingleChildScrollView(
               child: SecondaryText(
                 text: displayPrompt,
-                color: _showFullPrompt
-                    ? Colors.amber.shade200.withOpacity(0.9)
-                    : theme.accentTxt.withOpacity(0.85),
+                color: theme.accentTxt.withOpacity(0.85),
                 fontSize: 11,
               ),
             ),
