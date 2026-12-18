@@ -13,7 +13,8 @@ class BibleMainScreen extends StatefulWidget {
   State<BibleMainScreen> createState() => _BibleMainScreenState();
 }
 
-class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProviderStateMixin {
+class _BibleMainScreenState extends State<BibleMainScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final GeminiService _geminiService = GeminiService();
 
@@ -41,8 +42,11 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
 
   // Quiz tab state
   int _questionCount = 5;
-  String _quizScopeType = 'general'; // 'general', 'chapter', 'deep_learning', 'tech', 'science', 'english', 'economics', 'mindfulness', 'custom'
-  final TextEditingController _chapterOrTopicController = TextEditingController(text: 'John 3');
+  String _quizScopeType =
+      'general'; // 'general', 'chapter', 'deep_learning', 'tech', 'science', 'english', 'economics', 'mindfulness', 'custom'
+  final TextEditingController _chapterOrTopicController = TextEditingController(
+    text: 'John 3',
+  );
   String? _lastReadChapter;
   bool _isLoadingQuiz = false;
   String? _activeQuizGenerationToken;
@@ -64,6 +68,7 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
   bool _hintShown = false;
   bool _punchlineShown = false;
   String? _jokeRating;
+  final Map<String, List<String>> _askedQuizQuestionsByScope = {};
 
   void _cancelQuizGeneration() {
     setState(() {
@@ -79,8 +84,13 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
     try {
       final provider = context.read<GroupQuizProvider>();
       String normalizedScope = _quizScopeType;
-      if (_quizScopeType == 'chapter' || _quizScopeType == 'deep_learning' || _quizScopeType == 'custom') {
-        normalizedScope = _chapterOrTopicController.text.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '_');
+      if (_quizScopeType == 'chapter' ||
+          _quizScopeType == 'deep_learning' ||
+          _quizScopeType == 'custom') {
+        normalizedScope = _chapterOrTopicController.text
+            .trim()
+            .toLowerCase()
+            .replaceAll(RegExp(r'[^a-z0-9]'), '_');
       }
       if (normalizedScope.isEmpty) {
         normalizedScope = 'general';
@@ -138,32 +148,141 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
   final TextEditingController _customReadController = TextEditingController();
 
   final List<String> _books = [
-    'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth',
-    '1 Samuel', '2 Samuel', '1 Kings', '2 Kings', '1 Chronicles', '2 Chronicles', 'Ezra', 'Nehemiah',
-    'Esther', 'Job', 'Psalms', 'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah', 'Jeremiah',
-    'Lamentations', 'Ezekiel', 'Daniel', 'Hosea', 'Joel', 'Amos', 'Obadiah', 'Jonah', 'Micah',
-    'Nahum', 'Habakkuk', 'Zephaniah', 'Haggai', 'Zechariah', 'Malachi',
-    'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', '1 Corinthians', '2 Corinthians',
-    'Galatians', 'Ephesians', 'Philippians', 'Colossians', '1 Thessalonians', '2 Thessalonians',
-    '1 Timothy', '2 Timothy', 'Titus', 'Philemon', 'Hebrews', 'James', '1 Peter', '2 Peter',
-    '1 John', '2 John', '3 John', 'Jude', 'Revelation'
+    'Genesis',
+    'Exodus',
+    'Leviticus',
+    'Numbers',
+    'Deuteronomy',
+    'Joshua',
+    'Judges',
+    'Ruth',
+    '1 Samuel',
+    '2 Samuel',
+    '1 Kings',
+    '2 Kings',
+    '1 Chronicles',
+    '2 Chronicles',
+    'Ezra',
+    'Nehemiah',
+    'Esther',
+    'Job',
+    'Psalms',
+    'Proverbs',
+    'Ecclesiastes',
+    'Song of Solomon',
+    'Isaiah',
+    'Jeremiah',
+    'Lamentations',
+    'Ezekiel',
+    'Daniel',
+    'Hosea',
+    'Joel',
+    'Amos',
+    'Obadiah',
+    'Jonah',
+    'Micah',
+    'Nahum',
+    'Habakkuk',
+    'Zephaniah',
+    'Haggai',
+    'Zechariah',
+    'Malachi',
+    'Matthew',
+    'Mark',
+    'Luke',
+    'John',
+    'Acts',
+    'Romans',
+    '1 Corinthians',
+    '2 Corinthians',
+    'Galatians',
+    'Ephesians',
+    'Philippians',
+    'Colossians',
+    '1 Thessalonians',
+    '2 Thessalonians',
+    '1 Timothy',
+    '2 Timothy',
+    'Titus',
+    'Philemon',
+    'Hebrews',
+    'James',
+    '1 Peter',
+    '2 Peter',
+    '1 John',
+    '2 John',
+    '3 John',
+    'Jude',
+    'Revelation',
   ];
 
   static const Map<String, int> _bibleBookChapters = {
-    'Genesis': 50, 'Exodus': 40, 'Leviticus': 27, 'Numbers': 36, 'Deuteronomy': 34,
-    'Joshua': 24, 'Judges': 21, 'Ruth': 4, '1 Samuel': 31, '2 Samuel': 24,
-    '1 Kings': 22, '2 Kings': 25, '1 Chronicles': 29, '2 Chronicles': 36,
-    'Ezra': 10, 'Nehemiah': 13, 'Esther': 10, 'Job': 42, 'Psalms': 150,
-    'Proverbs': 31, 'Ecclesiastes': 12, 'Song of Solomon': 8, 'Isaiah': 66,
-    'Jeremiah': 52, 'Lamentations': 5, 'Ezekiel': 48, 'Daniel': 12, 'Hosea': 14,
-    'Joel': 3, 'Amos': 9, 'Obadiah': 1, 'Jonah': 4, 'Micah': 7, 'Nahum': 3,
-    'Habakkuk': 3, 'Zephaniah': 3, 'Haggai': 2, 'Zechariah': 14, 'Malachi': 4,
-    'Matthew': 28, 'Mark': 16, 'Luke': 24, 'John': 21, 'Acts': 28, 'Romans': 16,
-    '1 Corinthians': 16, '2 Corinthians': 13, 'Galatians': 6, 'Ephesians': 6,
-    'Philippians': 4, 'Colossians': 4, '1 Thessalonians': 5, '2 Thessalonians': 3,
-    '1 Timothy': 6, '2 Timothy': 4, 'Titus': 3, 'Philemon': 1, 'Hebrews': 13,
-    'James': 5, '1 Peter': 5, '2 Peter': 3, '1 John': 5, '2 John': 1, '3 John': 1,
-    'Jude': 1, 'Revelation': 22
+    'Genesis': 50,
+    'Exodus': 40,
+    'Leviticus': 27,
+    'Numbers': 36,
+    'Deuteronomy': 34,
+    'Joshua': 24,
+    'Judges': 21,
+    'Ruth': 4,
+    '1 Samuel': 31,
+    '2 Samuel': 24,
+    '1 Kings': 22,
+    '2 Kings': 25,
+    '1 Chronicles': 29,
+    '2 Chronicles': 36,
+    'Ezra': 10,
+    'Nehemiah': 13,
+    'Esther': 10,
+    'Job': 42,
+    'Psalms': 150,
+    'Proverbs': 31,
+    'Ecclesiastes': 12,
+    'Song of Solomon': 8,
+    'Isaiah': 66,
+    'Jeremiah': 52,
+    'Lamentations': 5,
+    'Ezekiel': 48,
+    'Daniel': 12,
+    'Hosea': 14,
+    'Joel': 3,
+    'Amos': 9,
+    'Obadiah': 1,
+    'Jonah': 4,
+    'Micah': 7,
+    'Nahum': 3,
+    'Habakkuk': 3,
+    'Zephaniah': 3,
+    'Haggai': 2,
+    'Zechariah': 14,
+    'Malachi': 4,
+    'Matthew': 28,
+    'Mark': 16,
+    'Luke': 24,
+    'John': 21,
+    'Acts': 28,
+    'Romans': 16,
+    '1 Corinthians': 16,
+    '2 Corinthians': 13,
+    'Galatians': 6,
+    'Ephesians': 6,
+    'Philippians': 4,
+    'Colossians': 4,
+    '1 Thessalonians': 5,
+    '2 Thessalonians': 3,
+    '1 Timothy': 6,
+    '2 Timothy': 4,
+    'Titus': 3,
+    'Philemon': 1,
+    'Hebrews': 13,
+    'James': 5,
+    '1 Peter': 5,
+    '2 Peter': 3,
+    '1 John': 5,
+    '2 John': 1,
+    '3 John': 1,
+    'Jude': 1,
+    'Revelation': 22,
   };
 
   @override
@@ -236,9 +355,7 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
           ),
           iOS: AudioContextIOS(
             category: AVAudioSessionCategory.playback,
-            options: {
-              AVAudioSessionOptions.mixWithOthers,
-            },
+            options: {AVAudioSessionOptions.mixWithOthers},
           ),
         ),
       );
@@ -290,7 +407,7 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
       if (mounted) setState(() => _bibleTtsState = 'paused');
     } else {
       if (_chapterText == null || _chapterText!.trim().isEmpty) return;
-      
+
       // Stop quiz or other TTS first
       await _quizTts.stop();
       _toggleExplanationTts(isStop: true);
@@ -307,25 +424,41 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
             if (mounted) setState(() => _bibleTtsState = 'stopped');
           });
         }
-        
+
         String spokenPassage;
         if (_verses.isNotEmpty) {
-          spokenPassage = _verses.map((v) {
-            String text = (v['text'] ?? '').toString();
-            text = text.replaceAll(RegExp(r'<[^>]*>'), '').replaceAll(RegExp(r'[*#_`]'), '');
-            // Strip leading verse numbers e.g. "1 ", "1. ", "[1] ", "(1) ", "1:1 "
-            text = text.replaceAll(RegExp(r'^\s*\(?\[?\d+(?:\:\d+)?\]?\)?[\.\:]?\s*'), '');
-            return text.trim();
-          }).where((t) => t.isNotEmpty).join(' ');
+          spokenPassage = _verses
+              .map((v) {
+                String text = (v['text'] ?? '').toString();
+                text = text
+                    .replaceAll(RegExp(r'<[^>]*>'), '')
+                    .replaceAll(RegExp(r'[*#_`]'), '');
+                // Strip leading verse numbers e.g. "1 ", "1. ", "[1] ", "(1) ", "1:1 "
+                text = text.replaceAll(
+                  RegExp(r'^\s*\(?\[?\d+(?:\:\d+)?\]?\)?[\.\:]?\s*'),
+                  '',
+                );
+                return text.trim();
+              })
+              .where((t) => t.isNotEmpty)
+              .join(' ');
         } else {
           String text = _chapterText ?? '';
-          text = text.replaceAll(RegExp(r'<[^>]*>'), '').replaceAll(RegExp(r'[*#_`]'), '');
+          text = text
+              .replaceAll(RegExp(r'<[^>]*>'), '')
+              .replaceAll(RegExp(r'[*#_`]'), '');
           // Strip verse numbers at start of text or lines
-          text = text.replaceAll(RegExp(r'(?:^|\s)\(?\[?\d+(?:\:\d+)?\]?\)?[\.\:]?(?=\s+[A-Za-z"“\(])'), ' ');
+          text = text.replaceAll(
+            RegExp(
+              r'(?:^|\s)\(?\[?\d+(?:\:\d+)?\]?\)?[\.\:]?(?=\s+[A-Za-z"“\(])',
+            ),
+            ' ',
+          );
           spokenPassage = text.replaceAll(RegExp(r'\s+'), ' ').trim();
         }
 
-        String textToSpeak = "$_selectedBook chapter $_selectedChapter. $spokenPassage";
+        String textToSpeak =
+            "$_selectedBook chapter $_selectedChapter. $spokenPassage";
         await _bibleTts.speak(textToSpeak.replaceAll(RegExp(r'[*#_`]'), ''));
       } catch (e) {
         safePrint("TTS Read Chapter Error: $e");
@@ -363,8 +496,10 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
             if (mounted) setState(() => _explanationTtsState = 'stopped');
           });
         }
-        
-        await _bibleTts.speak(_aiExplanation!.replaceAll(RegExp(r'[*#_`]'), ''));
+
+        await _bibleTts.speak(
+          _aiExplanation!.replaceAll(RegExp(r'[*#_`]'), ''),
+        );
       } catch (e) {
         safePrint("TTS Read Explanation Error: $e");
         if (mounted) setState(() => _explanationTtsState = 'stopped');
@@ -385,8 +520,10 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
     } else {
       String textToSpeak = "";
       if (_riddlesMode == 'riddle') {
-        if (_currentRiddleText == null || _currentRiddleText!.trim().isEmpty) return;
-        textToSpeak = "Here is a ${_riddlesCategory} riddle: $_currentRiddleText. ";
+        if (_currentRiddleText == null || _currentRiddleText!.trim().isEmpty)
+          return;
+        textToSpeak =
+            "Here is a ${_riddlesCategory} riddle: $_currentRiddleText. ";
         if (_riddleChecked && _currentRiddleAnswer != null) {
           textToSpeak += "The answer is $_currentRiddleAnswer. ";
           if (_currentRiddleExplanation != null) {
@@ -394,8 +531,10 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
           }
         }
       } else {
-        if (_currentJokeSetup == null || _currentJokeSetup!.trim().isEmpty) return;
-        textToSpeak = "Here is a ${_riddlesCategory} joke: $_currentJokeSetup. ";
+        if (_currentJokeSetup == null || _currentJokeSetup!.trim().isEmpty)
+          return;
+        textToSpeak =
+            "Here is a ${_riddlesCategory} joke: $_currentJokeSetup. ";
         if (_punchlineShown && _currentJokePunchline != null) {
           textToSpeak += "Punchline: $_currentJokePunchline. ";
         }
@@ -419,7 +558,7 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
             if (mounted) setState(() => _riddleJokeTtsState = 'stopped');
           });
         }
-        
+
         await _bibleTts.speak(textToSpeak.replaceAll(RegExp(r'[*#_`]'), ''));
       } catch (e) {
         safePrint("TTS Riddle/Joke Error: $e");
@@ -434,12 +573,13 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
       final currentQuestion = _quizQuestions[_currentQuestionIndex];
       final questionText = currentQuestion['question'] as String;
 
-      String textToSpeak = "Question ${_currentQuestionIndex + 1}. $questionText. ";
+      String textToSpeak =
+          "Question ${_currentQuestionIndex + 1}. $questionText. ";
 
       await _quizTts.stop();
       await _quizTts.setLanguage("en-US");
       await _quizTts.setSpeechRate(0.45);
-      
+
       // Stop listening while speaking is active
       if (_isQuizSpeechListening) {
         await _quizSpeech.stop();
@@ -460,7 +600,7 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
 
   void _onQuestionSpeechCompleted() async {
     if (!_voiceQuizMode || _quizQuestions.isEmpty || _quizFinished) return;
-    
+
     // Start the timer after the question is completed, but before options are read
     _startQuestionTimer();
 
@@ -468,7 +608,7 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
       final currentQuestion = _quizQuestions[_currentQuestionIndex];
       final options = List<String>.from(currentQuestion['options']);
       final List<String> letters = ["A", "B", "C", "D"];
-      
+
       String optionsText = "";
       for (int i = 0; i < options.length; i++) {
         optionsText += "Option ${letters[i]}: ${options[i]}. ";
@@ -533,13 +673,25 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
 
     int matchedIndex = -1;
     // 1. Direct letter or number matching
-    if (spoken.startsWith("option a") || spoken == "a" || spoken == "option 1" || spoken == "one") {
+    if (spoken.startsWith("option a") ||
+        spoken == "a" ||
+        spoken == "option 1" ||
+        spoken == "one") {
       matchedIndex = 0;
-    } else if (spoken.startsWith("option b") || spoken == "b" || spoken == "option 2" || spoken == "two") {
+    } else if (spoken.startsWith("option b") ||
+        spoken == "b" ||
+        spoken == "option 2" ||
+        spoken == "two") {
       matchedIndex = 1;
-    } else if (spoken.startsWith("option c") || spoken == "c" || spoken == "option 3" || spoken == "three") {
+    } else if (spoken.startsWith("option c") ||
+        spoken == "c" ||
+        spoken == "option 3" ||
+        spoken == "three") {
       matchedIndex = 2;
-    } else if (spoken.startsWith("option d") || spoken == "d" || spoken == "option 4" || spoken == "four") {
+    } else if (spoken.startsWith("option d") ||
+        spoken == "d" ||
+        spoken == "option 4" ||
+        spoken == "four") {
       matchedIndex = 3;
     } else {
       // 2. Keyword/Option Text matching
@@ -596,7 +748,8 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
     if (mounted) {
       setState(() {
         _lastReadChapter = val.isNotEmpty ? val : null;
-        _chapterOrTopicController.text = _lastReadChapter ?? '$_selectedBook $_selectedChapter';
+        _chapterOrTopicController.text =
+            _lastReadChapter ?? '$_selectedBook $_selectedChapter';
         final targetChapter = _chapterOrTopicController.text;
         final parts = targetChapter.split(' ');
         if (parts.length >= 2) {
@@ -658,7 +811,8 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
 
   void _selectAndSubmitTimedAnswer(int index) {
     _questionTimer?.cancel();
-    final correctAnswer = _quizQuestions[_currentQuestionIndex]['answer'] as int;
+    final correctAnswer =
+        _quizQuestions[_currentQuestionIndex]['answer'] as int;
     final isCorrect = index == correctAnswer;
 
     setState(() {
@@ -670,7 +824,10 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
     });
 
     if (_voiceQuizMode) {
-      _speakFeedback(isCorrect, _quizQuestions[_currentQuestionIndex]['explanation'] as String);
+      _speakFeedback(
+        isCorrect,
+        _quizQuestions[_currentQuestionIndex]['explanation'] as String,
+      );
     }
 
     // Automatically transition to next question after 6 seconds in Voice Mode to allow explanation to be heard
@@ -718,7 +875,8 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
     try {
       final dio = Dio();
       final bookId = _books.indexOf(_selectedBook) + 1;
-      final url = 'https://bolls.life/get-text/$_selectedTranslation/$bookId/$_selectedChapter/';
+      final url =
+          'https://bolls.life/get-text/$_selectedTranslation/$bookId/$_selectedChapter/';
       final response = await dio.get(url);
 
       if (response.statusCode == 200 && response.data is List) {
@@ -726,24 +884,25 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
         final list = rawList.map((v) {
           String textStr = v['text']?.toString() ?? '';
           textStr = textStr.replaceAll(RegExp(r'<[^>]*>'), '').trim();
-          return {
-            'verse': v['verse'] ?? 1,
-            'text': textStr,
-          };
+          return {'verse': v['verse'] ?? 1, 'text': textStr};
         }).toList();
 
         setState(() {
           _verses = list;
-          _chapterText = list.map((v) => "${v['verse']} ${v['text']}").join('\n');
+          _chapterText = list
+              .map((v) => "${v['verse']} ${v['text']}")
+              .join('\n');
         });
 
         // Save last read chapter
         final chapterStr = '$_selectedBook $_selectedChapter';
         await SharedPrefs.setString('LAST_READ_BIBLE_CHAPTER', chapterStr);
         await _loadLastReadChapter();
-        
+
         // Log daily streak / action complete
-        await EngagementService().recordAction(EngagementAction.bibleChapterRead);
+        await EngagementService().recordAction(
+          EngagementAction.bibleChapterRead,
+        );
       } else {
         throw Exception("Failed to load from Bolls.life");
       }
@@ -751,7 +910,8 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
       safePrint("Bolls.life fetch failed, falling back to bible-api.com: $e");
       try {
         final dio = Dio();
-        final url = 'https://bible-api.com/${Uri.encodeComponent(_selectedBook)}+$_selectedChapter';
+        final url =
+            'https://bible-api.com/${Uri.encodeComponent(_selectedBook)}+$_selectedChapter';
         final response = await dio.get(url);
 
         if (response.statusCode == 200) {
@@ -766,11 +926,15 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
           final chapterStr = '$_selectedBook $_selectedChapter';
           await SharedPrefs.setString('LAST_READ_BIBLE_CHAPTER', chapterStr);
           await _loadLastReadChapter();
-          
-          await EngagementService().recordAction(EngagementAction.bibleChapterRead);
+
+          await EngagementService().recordAction(
+            EngagementAction.bibleChapterRead,
+          );
         } else {
           if (mounted) {
-            context.showInAppNotification('Failed to load chapter. Status: ${response.statusCode}');
+            context.showInAppNotification(
+              'Failed to load chapter. Status: ${response.statusCode}',
+            );
           }
         }
       } catch (err) {
@@ -796,7 +960,9 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
     if (_chapterText == null || _chapterText!.trim().isEmpty) {
       context.showInAppNotification('Loading chapter text, please wait...');
       _fetchBibleChapter().then((_) {
-        if (_chapterText != null && _chapterText!.trim().isNotEmpty && mounted) {
+        if (_chapterText != null &&
+            _chapterText!.trim().isNotEmpty &&
+            mounted) {
           _explainChapter();
         }
       });
@@ -808,7 +974,8 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
     if (!isPro && authStore.explanationCount >= 3) {
       AppHelper.watchAdForAction(
         context,
-        promptText: 'You have used your 3 free explanations for today. Watch a video ad to unlock another explanation!',
+        promptText:
+            'You have used your 3 free explanations for today. Watch a video ad to unlock another explanation!',
         onReward: () async {
           await authStore.rewardExplanationCount();
           _startExplainChapter();
@@ -824,8 +991,9 @@ class _BibleMainScreenState extends State<BibleMainScreen> with SingleTickerProv
     final isPro = authStore.isPro;
 
     setState(() => _isExplaining = true);
-    
-    final prompt = """
+
+    final prompt =
+        """
 You are the **MindPilot Bible Scholar**. The user has just read the chapter: "$_selectedBook $_selectedChapter".
 Here is the text of the chapter:
 "$_chapterText"
@@ -880,7 +1048,8 @@ Ensure the output is beautifully styled in Markdown. Crucial: Make sure all sect
     if (!isPro && authStore.explanationCount >= 3) {
       AppHelper.watchAdForAction(
         context,
-        promptText: 'You have used your 3 free explanations for today. Watch a video ad to unlock another explanation!',
+        promptText:
+            'You have used your 3 free explanations for today. Watch a video ad to unlock another explanation!',
         onReward: () async {
           await authStore.rewardExplanationCount();
           _startExplainSpecificVerse(verse);
@@ -899,7 +1068,8 @@ Ensure the output is beautifully styled in Markdown. Crucial: Make sure all sect
 
     final vNum = verse['verse'];
     final vText = verse['text'];
-    final prompt = """
+    final prompt =
+        """
 You are the **MindPilot Bible Scholar**. Provide a very brief, summarized, encouraging, and clear explanation of this specific verse:
 "$_selectedBook $_selectedChapter:$vNum - $vText"
 
@@ -927,7 +1097,9 @@ Format nicely using Markdown. Crucial: Make sure the Bible verse text itself is 
             AppTheme theme = ctx.watch();
             return AlertDialog(
               backgroundColor: theme.brandDark,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
               title: PrimaryText(
                 text: 'Verse $vNum Explanation',
                 color: theme.accentTxt,
@@ -937,8 +1109,15 @@ Format nicely using Markdown. Crucial: Make sure the Bible verse text itself is 
                 child: MarkdownBody(
                   data: response,
                   styleSheet: MarkdownStyleSheet(
-                    p: TextStyle(color: theme.accentTxt, fontSize: 14, height: 1.5),
-                    strong: TextStyle(color: theme.primaryBase, fontWeight: FontWeight.bold),
+                    p: TextStyle(
+                      color: theme.accentTxt,
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                    strong: TextStyle(
+                      color: theme.primaryBase,
+                      fontWeight: FontWeight.bold,
+                    ),
                     blockquote: TextStyle(
                       color: theme.errorPrimary,
                       fontStyle: FontStyle.italic,
@@ -958,7 +1137,11 @@ Format nicely using Markdown. Crucial: Make sure the Bible verse text itself is 
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: PrimaryText(text: 'Close', color: theme.primaryBase, fontWeight: FontWeight.bold),
+                  child: PrimaryText(
+                    text: 'Close',
+                    color: theme.primaryBase,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             );
@@ -984,7 +1167,8 @@ Format nicely using Markdown. Crucial: Make sure the Bible verse text itself is 
     if (!isPro && authStore.explanationCount >= 3) {
       AppHelper.watchAdForAction(
         context,
-        promptText: 'You have used your 3 free explanations for today. Watch a video ad to unlock another explanation!',
+        promptText:
+            'You have used your 3 free explanations for today. Watch a video ad to unlock another explanation!',
         onReward: () async {
           await authStore.rewardExplanationCount();
           _startExplainSelectedText(text);
@@ -1001,7 +1185,8 @@ Format nicely using Markdown. Crucial: Make sure the Bible verse text itself is 
 
     setState(() => _isExplaining = true);
 
-    final prompt = """
+    final prompt =
+        """
 You are the **MindPilot Bible Scholar**. Provide a very brief, summarized, encouraging, and clear explanation of the following highlighted scripture text from the book "$_selectedBook $_selectedChapter":
 
 "$text"
@@ -1030,7 +1215,9 @@ Format the response beautifully in Markdown. Crucial: Make sure any quoted Bible
             AppTheme theme = ctx.watch();
             return AlertDialog(
               backgroundColor: theme.brandDark,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
               title: PrimaryText(
                 text: 'MindPilot Explanation',
                 color: theme.accentTxt,
@@ -1042,8 +1229,15 @@ Format the response beautifully in Markdown. Crucial: Make sure any quoted Bible
                   child: MarkdownBody(
                     data: response,
                     styleSheet: MarkdownStyleSheet(
-                      p: TextStyle(color: theme.accentTxt, fontSize: 14, height: 1.5),
-                      strong: TextStyle(color: theme.primaryBase, fontWeight: FontWeight.bold),
+                      p: TextStyle(
+                        color: theme.accentTxt,
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                      strong: TextStyle(
+                        color: theme.primaryBase,
+                        fontWeight: FontWeight.bold,
+                      ),
                       blockquote: TextStyle(
                         color: theme.errorPrimary,
                         fontStyle: FontStyle.italic,
@@ -1064,7 +1258,11 @@ Format the response beautifully in Markdown. Crucial: Make sure any quoted Bible
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: PrimaryText(text: 'Close', color: theme.primaryBase, fontWeight: FontWeight.bold),
+                  child: PrimaryText(
+                    text: 'Close',
+                    color: theme.primaryBase,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             );
@@ -1089,7 +1287,8 @@ Format the response beautifully in Markdown. Crucial: Make sure any quoted Bible
 
   Future<void> _generateQuiz() async {
     final isPro = context.read<AppAuthProvider>().isPro;
-    final isFreeScope = _quizScopeType == 'general' || _quizScopeType == 'chapter';
+    final isFreeScope =
+        _quizScopeType == 'general' || _quizScopeType == 'chapter';
 
     if (!isPro && (!isFreeScope || _isTimed)) {
       if (mounted) {
@@ -1124,75 +1323,104 @@ Format the response beautifully in Markdown. Crucial: Make sure any quoted Bible
 
     String targetContext = '';
     String styleInstructions = '';
-    String systemInstruction = 'You are a precise Bible quiz generator. You generate high-quality Bible trivia questions. Under no circumstances do you generate questions about any other topic, including the MindPilot application or technology. Only biblical facts are allowed.';
+    String systemInstruction =
+        'You are a precise Bible quiz generator. You generate high-quality Bible trivia questions. Under no circumstances do you generate questions about any other topic, including the MindPilot application or technology. Only biblical facts are allowed.';
 
     if (_quizScopeType == 'deep_learning') {
       final targetChapter = _chapterOrTopicController.text.trim().isNotEmpty
           ? _chapterOrTopicController.text.trim()
           : (_lastReadChapter ?? 'John 3');
-      
+
       String chapterContent = '';
-      if (_chapterText != null && _chapterText!.trim().isNotEmpty &&
-          (_lastReadChapter == targetChapter || '$_selectedBook $_selectedChapter' == targetChapter)) {
-        chapterContent = '\n\nHere is the text of the chapter for reference:\n"""\n$_chapterText\n"""\n';
+      if (_chapterText != null &&
+          _chapterText!.trim().isNotEmpty &&
+          (_lastReadChapter == targetChapter ||
+              '$_selectedBook $_selectedChapter' == targetChapter)) {
+        chapterContent =
+            '\n\nHere is the text of the chapter for reference:\n"""\n$_chapterText\n"""\n';
       }
-      
-      targetContext = 'application and critical thinking lessons inspired by the Bible chapter "$targetChapter"$chapterContent';
-      styleInstructions = """
+
+      targetContext =
+          'application and critical thinking lessons inspired by the Bible chapter "$targetChapter"$chapterContent';
+      styleInstructions =
+          """
 The questions should NOT be direct trivia or fact recall from the chapter (e.g., do not ask who said what or specific verse numbers).
 Instead, generate **learnable, reflective, and application-oriented questions** based strictly on the provided chapter "$targetChapter" that make the user think widely about the moral, philosophical, or practical life lessons of the chapter, and explain what they have learnt.
 The 4 options (answers) must fall around the practical application of those concepts, and the correct option should represent the most meaningful, constructive takeaway or life application.
 Ensure the "explanation" for each question explains the lesson clearly and how it relates to what they read in "$targetChapter".
 Ensure all questions generated are completely unique, deep, and never repetitive compared to standard prompts.
 """;
-      systemInstruction = "You are a precise Bible study application generator. You generate deep, reflective multiple-choice questions focusing on practical takeaways and moral application of scripture based strictly on the chapter: '$targetChapter'. Under no circumstances do you generate questions about other topics.";
+      systemInstruction =
+          "You are a precise Bible study application generator. You generate deep, reflective multiple-choice questions focusing on practical takeaways and moral application of scripture based strictly on the chapter: '$targetChapter'. Under no circumstances do you generate questions about other topics.";
     } else if (_quizScopeType == 'chapter') {
       final targetChapter = _chapterOrTopicController.text.trim().isNotEmpty
           ? _chapterOrTopicController.text.trim()
           : (_lastReadChapter ?? 'John 3');
-      
+
       String chapterContent = '';
-      if (_chapterText != null && _chapterText!.trim().isNotEmpty &&
-          (_lastReadChapter == targetChapter || '$_selectedBook $_selectedChapter' == targetChapter)) {
-        chapterContent = '\n\nHere is the text of the chapter for reference:\n"""\n$_chapterText\n"""\n';
+      if (_chapterText != null &&
+          _chapterText!.trim().isNotEmpty &&
+          (_lastReadChapter == targetChapter ||
+              '$_selectedBook $_selectedChapter' == targetChapter)) {
+        chapterContent =
+            '\n\nHere is the text of the chapter for reference:\n"""\n$_chapterText\n"""\n';
       }
-      
+
       targetContext = 'the Bible chapter "$targetChapter"$chapterContent';
-      styleInstructions = """
+      styleInstructions =
+          """
 Generate standard comprehension and contextual questions strictly from the chapter: "$targetChapter".
 CRITICAL: Every question must be directly answerable from the text of "$targetChapter" alone.
 Do NOT generate general Bible trivia questions (e.g. "Who built the ark?", "What is the first book of the Bible?", "How many disciples did Jesus choose?") unless they are specifically mentioned in this chapter.
 Ensure the questions target specific details, verses, characters, or events that occur within "$targetChapter".
 """;
-      systemInstruction = "You are a precise Bible quiz generator. You generate high-quality Bible trivia questions based strictly on the specified chapter: '$targetChapter'. Under no circumstances do you generate questions about any other topic. Only facts from the specified chapter are allowed.";
+      systemInstruction =
+          "You are a precise Bible quiz generator. You generate high-quality Bible trivia questions based strictly on the specified chapter: '$targetChapter'. Under no circumstances do you generate questions about any other topic. Only facts from the specified chapter are allowed.";
     } else if (_quizScopeType == 'tech') {
-      targetContext = 'technology, computer science, software engineering, and programming';
-      styleInstructions = "Generate educational, accurate multiple-choice questions about software engineering, programming languages, computer science, and digital technology. Avoid repeating questions; ensure all questions are completely unique.";
-      systemInstruction = "You are a precise technology and coding quiz generator. You generate educational, accurate multiple-choice questions about tech and coding. Do not include any inappropriate, mature, or irrelevant content.";
+      targetContext =
+          'technology, computer science, software engineering, and programming';
+      styleInstructions =
+          "Generate educational, accurate multiple-choice questions about software engineering, programming languages, computer science, and digital technology. Avoid repeating questions; ensure all questions are completely unique.";
+      systemInstruction =
+          "You are a precise technology and coding quiz generator. You generate educational, accurate multiple-choice questions about tech and coding. Do not include any inappropriate, mature, or irrelevant content.";
     } else if (_quizScopeType == 'science') {
       targetContext = 'science, physics, chemistry, astronomy, and biology';
-      styleInstructions = "Generate educational, accurate multiple-choice questions about science and physics. Avoid repeating questions; ensure all questions are completely unique.";
-      systemInstruction = "You are a precise science quiz generator. You generate educational, accurate multiple-choice questions about science and physics. Do not include any inappropriate, mature, or irrelevant content.";
+      styleInstructions =
+          "Generate educational, accurate multiple-choice questions about science and physics. Avoid repeating questions; ensure all questions are completely unique.";
+      systemInstruction =
+          "You are a precise science quiz generator. You generate educational, accurate multiple-choice questions about science and physics. Do not include any inappropriate, mature, or irrelevant content.";
     } else if (_quizScopeType == 'english') {
-      targetContext = 'English grammar, vocabulary, classic literature, famous authors, and literary devices';
-      styleInstructions = "Generate educational, accurate multiple-choice questions about English language and literature. Avoid repeating questions; ensure all questions are completely unique.";
-      systemInstruction = "You are a precise English and literature quiz generator. You generate educational, accurate multiple-choice questions. Do not include any inappropriate, mature, or irrelevant content.";
+      targetContext =
+          'English grammar, vocabulary, classic literature, famous authors, and literary devices';
+      styleInstructions =
+          "Generate educational, accurate multiple-choice questions about English language and literature. Avoid repeating questions; ensure all questions are completely unique.";
+      systemInstruction =
+          "You are a precise English and literature quiz generator. You generate educational, accurate multiple-choice questions. Do not include any inappropriate, mature, or irrelevant content.";
     } else if (_quizScopeType == 'economics') {
-      targetContext = 'economics, microeconomics, macroeconomics, finance, and investment principles';
-      styleInstructions = "Generate educational, accurate multiple-choice questions about economics and finance. Avoid repeating questions; ensure all questions are completely unique.";
-      systemInstruction = "You are a precise economics and finance quiz generator. You generate educational, accurate multiple-choice questions. Do not include any inappropriate, mature, or irrelevant content.";
+      targetContext =
+          'economics, microeconomics, macroeconomics, finance, and investment principles';
+      styleInstructions =
+          "Generate educational, accurate multiple-choice questions about economics and finance. Avoid repeating questions; ensure all questions are completely unique.";
+      systemInstruction =
+          "You are a precise economics and finance quiz generator. You generate educational, accurate multiple-choice questions. Do not include any inappropriate, mature, or irrelevant content.";
     } else if (_quizScopeType == 'mindfulness') {
-      targetContext = 'personality development, emotional intelligence, mindfulness practices, and positive psychology';
-      styleInstructions = "Generate constructive, inspiring multiple-choice questions that help players build self-awareness and positive traits. Avoid repeating questions; ensure all questions are completely unique.";
-      systemInstruction = "You are a precise mindfulness and personality development quiz generator. You generate educational, constructive multiple-choice questions that help players build self-awareness and positive traits. Do not include any inappropriate, mature, or irrelevant content.";
+      targetContext =
+          'personality development, emotional intelligence, mindfulness practices, and positive psychology';
+      styleInstructions =
+          "Generate constructive, inspiring multiple-choice questions that help players build self-awareness and positive traits. Avoid repeating questions; ensure all questions are completely unique.";
+      systemInstruction =
+          "You are a precise mindfulness and personality development quiz generator. You generate educational, constructive multiple-choice questions that help players build self-awareness and positive traits. Do not include any inappropriate, mature, or irrelevant content.";
     } else if (_quizScopeType == 'custom') {
       final customTopic = _chapterOrTopicController.text.trim();
       final topic = customTopic.isNotEmpty ? customTopic : 'World History';
       targetContext = 'the topic: "$topic"';
-      styleInstructions = "Generate educational, accurate multiple-choice questions about this topic. CRITICAL: Ensure the questions are highly educational, accurate, and completely free of inappropriate or offensive content. Under no circumstances should you output any inappropriate, political, offensive, or adult topics.";
-      systemInstruction = "You are a precise quiz generator. You generate educational, accurate multiple-choice questions about the specified topic: '$topic'. You must ensure there is absolutely no inappropriate, offensive, or mature content. Ensure the quiz remains clean and educational.";
+      styleInstructions =
+          "Generate educational, accurate multiple-choice questions about this topic. CRITICAL: Ensure the questions are highly educational, accurate, and completely free of inappropriate or offensive content. Under no circumstances should you output any inappropriate, political, offensive, or adult topics.";
+      systemInstruction =
+          "You are a precise quiz generator. You generate educational, accurate multiple-choice questions about the specified topic: '$topic'. You must ensure there is absolutely no inappropriate, offensive, or mature content. Ensure the quiz remains clean and educational.";
     } else {
-      targetContext = 'general Bible knowledge (covering both Old and New Testaments)';
+      targetContext =
+          'general Bible knowledge (covering both Old and New Testaments)';
       styleInstructions = """
 Generate standard Bible trivia and knowledge questions.
 CRITICAL: To tap into the vast breadth of the entire Bible (capable of generating over 1 million unique questions), you MUST avoid repeating common, generic, or obvious trivia questions (e.g., do not ask 'Who built the ark?', 'Who was the first man?', 'Who was swallowed by a whale?', 'What is the first book of the Bible?', or other generic Sunday school questions).
@@ -1202,39 +1430,55 @@ Every time you are called, randomize the target books and generate a completely 
     }
 
     final calculatedMaxTokens = (_questionCount * 250).clamp(2500, 6000);
+    final rawTopic = _chapterOrTopicController.text.trim().toLowerCase();
+    final historyKey =
+        '$_quizScopeType:${rawTopic.isEmpty ? 'default' : rawTopic}';
+    final prefsHistoryKey =
+        'QUIZ_ASKED_${historyKey.replaceAll(RegExp(r'[^a-z0-9_:]'), '_')}';
 
-    final prompt = """
+    List<String> previousQuestions = List<String>.from(
+      _askedQuizQuestionsByScope[historyKey] ?? [],
+    );
+    if (previousQuestions.isEmpty) {
+      final saved = await SharedPrefs.getList(prefsHistoryKey);
+      if (saved != null && saved.isNotEmpty) {
+        previousQuestions = saved.map((e) => e.toString()).toList();
+        _askedQuizQuestionsByScope[historyKey] = previousQuestions;
+      }
+    }
+
+    final exclusionSection = previousQuestions.isEmpty
+        ? ''
+        : '\nPREVIOUSLY ASKED QUESTIONS (DO NOT REPEAT, REPHRASE, OR ASK SIMILAR VARIATIONS OF ANY OF THESE):\n${previousQuestions.take(50).map((q) => '- $q').join('\n')}\n';
+    final uniqueSeed = DateTime.now().millisecondsSinceEpoch;
+
+    final prompt =
+        """
 You are the **MindPilot Quiz Generator**. Generate a JSON array of multiple choice questions based on: $targetContext.
 The JSON array MUST contain EXACTLY $_questionCount questions. Do NOT wrap the array in an outer JSON object or key.
+Generation Seed: $uniqueSeed (use this to vary subtopics, angles, and difficulty).
 
 $styleInstructions
 
 CRITICAL REQUIREMENT ON REPETITION: 
 - You MUST ensure all questions in this batch are completely unique and have absolutely no repetition.
 - Do NOT repeat questions from previous runs. Assume the user has played thousands of times. Avoid common, obvious questions.
-- Explore the deepest corners, obscure events, historical details, and rich theology of the text to ensure the questions are fresh and varied.
+- Draw from broad, diverse subtopics, real-world scenarios, deeper concepts, historical details, and lesser-known facts so every batch feels brand new.
 - Avoid repeating structures, questions, or themes. Make every question distinct.
+$exclusionSection
 
 Each question object in the array must have the following keys:
 - "question": The question text.
 - "options": An array of exactly 4 strings for choices.
 - "answer": The index (0 to 3) of the correct option.
-- "explanation": A brief explanation of the correct answer. ${
-  (_quizScopeType == 'general' || _quizScopeType == 'chapter')
-    ? 'For Bible-related questions, the "explanation" MUST start with the specific Bible book, chapter, and verse backing it up (e.g., "John 3:16"), followed by a one-line short explanation of the answer (e.g., "John 3:16 - God so loved the world that He gave His only Son...").'
-    : ''
-}
+- "explanation": A brief explanation of the correct answer. ${(_quizScopeType == 'general' || _quizScopeType == 'chapter') ? 'For Bible-related questions, the "explanation" MUST start with the specific Bible book, chapter, and verse backing it up (e.g., "John 3:16"), followed by a one-line short explanation of the answer (e.g., "John 3:16 - God so loved the world that He gave His only Son...").' : ''}
 
 CRITICAL ACCURACY REQUIREMENT:
 - You MUST double check the correctness of the generated "answer" index.
 - The "answer" index MUST correspond exactly to the index (0 to 3) of the correct answer in the "options" array.
 - For example, if Jesus is the correct option and is placed at index 1 of the options list, the "answer" index MUST be 1. Do not mismatch them.
 - Ensure the question details are completely accurate, using undisputed facts.
-${
-  (_quizScopeType == 'general' || _quizScopeType == 'chapter')
-    ? '- For Bible-related questions, you MUST verify the facts strictly against the actual Bible text and state the exact verse reference to prevent incorrect answers.'
-    : ''
-}
+${(_quizScopeType == 'general' || _quizScopeType == 'chapter') ? '- For Bible-related questions, you MUST verify the facts strictly against the actual Bible text and state the exact verse reference to prevent incorrect answers.' : ''}
 
 Return ONLY the raw JSON array containing exactly $_questionCount items. Do not include markdown code block formatting (no ```json or ```). Just raw JSON.
 """;
@@ -1246,9 +1490,8 @@ Return ONLY the raw JSON array containing exactly $_questionCount items. Do not 
         systemInstruction: systemInstruction,
         feature: 'bible_quiz',
         maxTokens: calculatedMaxTokens,
-        cacheKey: 'bible_quiz:$_quizScopeType:${_chapterOrTopicController.text.trim()}:$_questionCount',
       );
-      
+
       if (_activeQuizGenerationToken != currentToken) return;
       if (response != null) {
         final cleanJson = _cleanJsonString(response);
@@ -1257,7 +1500,10 @@ Return ONLY the raw JSON array containing exactly $_questionCount items. Do not 
           decoded = jsonDecode(cleanJson);
         } catch (e) {
           safePrint("JSON decode error, attempting object extraction: $e");
-          final objectMatches = RegExp(r'\{[^{}]*"question"[^{}]*\}', dotAll: true).allMatches(response);
+          final objectMatches = RegExp(
+            r'\{[^{}]*"question"[^{}]*\}',
+            dotAll: true,
+          ).allMatches(response);
           if (objectMatches.isNotEmpty) {
             final List<Map<String, dynamic>> extracted = [];
             for (var m in objectMatches) {
@@ -1289,15 +1535,24 @@ Return ONLY the raw JSON array containing exactly $_questionCount items. Do not 
           }
         }
 
+        final seenNormalized = previousQuestions
+            .map((q) => q.trim().toLowerCase())
+            .toSet();
         final List<Map<String, dynamic>> parsed = [];
         for (var item in rawList) {
           if (item is Map) {
             final map = Map<String, dynamic>.from(item);
-            final questionText = map['question'] ?? map['questionText'] ?? '';
+            final questionText = (map['question'] ?? map['questionText'] ?? '')
+                .toString()
+                .trim();
             final optionsList = List<String>.from(map['options'] ?? []);
             final answerIdx = map['answer'] ?? map['correctAnswerIndex'] ?? 0;
             final explText = map['explanation'] ?? '';
-            if (questionText.isNotEmpty && optionsList.isNotEmpty) {
+            final normalized = questionText.toLowerCase();
+            if (questionText.isNotEmpty &&
+                optionsList.isNotEmpty &&
+                !seenNormalized.contains(normalized)) {
+              seenNormalized.add(normalized);
               parsed.add({
                 'question': questionText,
                 'options': optionsList,
@@ -1308,9 +1563,26 @@ Return ONLY the raw JSON array containing exactly $_questionCount items. Do not 
           }
         }
 
+        // Persist newly asked questions so subsequent batches never repeat them
+        if (parsed.isNotEmpty) {
+          final updatedHistory = [
+            ...previousQuestions,
+            ...parsed.map((q) => q['question'].toString()),
+          ];
+          final trimmedHistory = updatedHistory.length > 50
+              ? updatedHistory.sublist(updatedHistory.length - 50)
+              : updatedHistory;
+          _askedQuizQuestionsByScope[historyKey] = trimmedHistory;
+          await SharedPrefs.setStringList(prefsHistoryKey, trimmedHistory);
+        }
+
         // Top up with fallback questions if AI response was truncated or fewer questions were generated
         if (parsed.length < _questionCount) {
-          final fallbacks = _getFallbackQuestions(_quizScopeType, _chapterOrTopicController.text.trim(), _questionCount);
+          final fallbacks = _getFallbackQuestions(
+            _quizScopeType,
+            _chapterOrTopicController.text.trim(),
+            _questionCount,
+          );
           for (var fb in fallbacks) {
             if (parsed.length >= _questionCount) break;
             parsed.add(fb);
@@ -1335,7 +1607,11 @@ Return ONLY the raw JSON array containing exactly $_questionCount items. Do not 
       safePrint("Solo quiz generation/parsing failed: $e");
       if (_activeQuizGenerationToken != currentToken) return;
       setState(() {
-        _quizQuestions = _getFallbackQuestions(_quizScopeType, _chapterOrTopicController.text.trim(), _questionCount);
+        _quizQuestions = _getFallbackQuestions(
+          _quizScopeType,
+          _chapterOrTopicController.text.trim(),
+          _questionCount,
+        );
       });
       _playQuizStartedSoundAndVibrate();
       if (!_voiceQuizMode) {
@@ -1359,8 +1635,9 @@ Return ONLY the raw JSON array containing exactly $_questionCount items. Do not 
   void _shareQuestion(Map<String, dynamic> question) {
     final text = question['question'] as String;
     final options = List<String>.from(question['options']);
-    
-    final shareBody = """
+
+    final shareBody =
+        """
 Hey! Check out this deep learning question from my Bible study on MindPilot:
 
 "$text"
@@ -1380,7 +1657,10 @@ Let's discuss and reflect on this! 📖✨
   Future<void> _saveQuestionToJournal(Map<String, dynamic> question) async {
     final qText = question['question'] as String;
     if (_savedQuestions.contains(qText)) {
-      context.showInAppNotification('Question already saved to journal.', type: InAppNotificationType.info);
+      context.showInAppNotification(
+        'Question already saved to journal.',
+        type: InAppNotificationType.info,
+      );
       return;
     }
 
@@ -1392,7 +1672,8 @@ Let's discuss and reflect on this! 📖✨
         ? _chapterOrTopicController.text.trim()
         : (_lastReadChapter ?? 'Bible study');
     final title = 'Scripture Reflection: $targetChapter';
-    final journalText = """
+    final journalText =
+        """
 **Reflective Question:**
 $qText
 
@@ -1426,14 +1707,18 @@ $explanation
         type: InAppNotificationType.success,
       );
     } catch (e) {
-      context.showInAppNotification('Failed to save to journal: $e', type: InAppNotificationType.error);
+      context.showInAppNotification(
+        'Failed to save to journal: $e',
+        type: InAppNotificationType.error,
+      );
     }
   }
 
   void _submitAnswer() {
     if (_selectedAnswerIndex == null || _isAnswerSubmitted) return;
 
-    final correctAnswer = _quizQuestions[_currentQuestionIndex]['answer'] as int;
+    final correctAnswer =
+        _quizQuestions[_currentQuestionIndex]['answer'] as int;
     final isCorrect = _selectedAnswerIndex == correctAnswer;
 
     setState(() {
@@ -1444,7 +1729,10 @@ $explanation
     });
 
     if (_voiceQuizMode) {
-      _speakFeedback(isCorrect, _quizQuestions[_currentQuestionIndex]['explanation'] as String);
+      _speakFeedback(
+        isCorrect,
+        _quizQuestions[_currentQuestionIndex]['explanation'] as String,
+      );
     }
   }
 
@@ -1472,10 +1760,10 @@ $explanation
     // Record completion and award XP
     final earnedXp = _score * 4; // bonus XP per correct answer
     await EngagementService().recordAction(
-      EngagementAction.bibleQuizComplete, 
-      bonusAmount: earnedXp
+      EngagementAction.bibleQuizComplete,
+      bonusAmount: earnedXp,
     );
-    
+
     try {
       final totalXpGained = 20 + earnedXp;
       final targetChapter = _chapterOrTopicController.text.trim().isNotEmpty
@@ -1483,7 +1771,9 @@ $explanation
           : (_lastReadChapter ?? 'Unknown');
       final quiz = {
         'date': DateTime.now().toIso8601String(),
-        'chapter': _quizScopeType == 'general' ? 'General Knowledge' : targetChapter,
+        'chapter': _quizScopeType == 'general'
+            ? 'General Knowledge'
+            : targetChapter,
         'score': _score,
         'total_questions': _quizQuestions.length,
         'quiz_type': _quizScopeType,
@@ -1504,14 +1794,17 @@ $explanation
         AppTheme theme = ctx.watch();
         return AlertDialog(
           backgroundColor: theme.brandDark,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
           title: PrimaryText(
             text: 'Cancel Quiz?',
             color: theme.accentTxt,
             fontWeight: FontWeight.bold,
           ),
           content: SecondaryText(
-            text: 'Are you sure you want to cancel the quiz? Your current progress will be lost.',
+            text:
+                'Are you sure you want to cancel the quiz? Your current progress will be lost.',
             color: theme.accentTxt.withOpacity(0.8),
             fontSize: 14,
           ),
@@ -1573,16 +1866,21 @@ $explanation
           fontWeight: FontWeight.bold,
         ),
         centerTitle: true,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 16),
-          child: Icon(Icons.arrow_back_ios, color: theme.accentTxt, size: 20),
-        ).rippleClick(() {
-          if (isQuizActive) {
-            _confirmCancelQuiz();
-          } else {
-            context.pop();
-          }
-        }),
+        leading:
+            Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: Icon(
+                Icons.arrow_back_ios,
+                color: theme.accentTxt,
+                size: 20,
+              ),
+            ).rippleClick(() {
+              if (isQuizActive) {
+                _confirmCancelQuiz();
+              } else {
+                context.pop();
+              }
+            }),
         actions: [
           if (isQuizActive && groupQuizProvider.liveKitService.isConnected) ...[
             IconButton(
@@ -1595,7 +1893,8 @@ $explanation
                     : theme.accentTxt.withOpacity(0.5),
               ),
               onPressed: () {
-                final enabled = groupQuizProvider.liveKitService.isMicrophoneEnabled();
+                final enabled = groupQuizProvider.liveKitService
+                    .isMicrophoneEnabled();
                 groupQuizProvider.liveKitService.toggleMicrophone(!enabled);
               },
             ),
@@ -1611,8 +1910,11 @@ $explanation
                 indicatorColor: theme.primaryBase,
                 tabs: const [
                   Tab(text: 'Read & Learn', icon: Icon(Icons.menu_book)),
-                  Tab(text: 'Bible Quiz', icon: Icon(Icons.quiz)),
-                  Tab(text: 'Riddles & Jokes', icon: Icon(Icons.sentiment_very_satisfied)),
+                  Tab(text: 'Quiz', icon: Icon(Icons.quiz)),
+                  Tab(
+                    text: 'Riddles & Jokes',
+                    icon: Icon(Icons.sentiment_very_satisfied),
+                  ),
                 ],
               ),
       ),
@@ -1681,10 +1983,12 @@ $explanation
           }
         },
         contextMenuBuilder: (context, selectableRegionState) {
-          final buttonItems = selectableRegionState.contextMenuButtonItems.where((item) {
-            return item.type == ContextMenuButtonType.copy ||
-                item.type == ContextMenuButtonType.selectAll;
-          }).toList();
+          final buttonItems = selectableRegionState.contextMenuButtonItems
+              .where((item) {
+                return item.type == ContextMenuButtonType.copy ||
+                    item.type == ContextMenuButtonType.selectAll;
+              })
+              .toList();
 
           return AdaptiveTextSelectionToolbar.buttonItems(
             anchors: selectableRegionState.contextMenuAnchors,
@@ -1693,7 +1997,8 @@ $explanation
               ContextMenuButtonItem(
                 onPressed: () {
                   selectableRegionState.hideToolbar();
-                  if (_selectedText != null && _selectedText!.trim().isNotEmpty) {
+                  if (_selectedText != null &&
+                      _selectedText!.trim().isNotEmpty) {
                     _explainSelectedText(_selectedText!);
                   }
                 },
@@ -1727,14 +2032,19 @@ $explanation
                         underline: const SizedBox(),
                         style: TextStyle(color: theme.accentTxt, fontSize: 14),
                         items: _translations.keys
-                            .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                            .map(
+                              (t) => DropdownMenuItem(value: t, child: Text(t)),
+                            )
                             .toList(),
                         onChanged: (val) async {
                           if (val != null) {
                             setState(() {
                               _selectedTranslation = val;
                             });
-                            await SharedPrefs.setString('SELECTED_BIBLE_TRANSLATION', val);
+                            await SharedPrefs.setString(
+                              'SELECTED_BIBLE_TRANSLATION',
+                              val,
+                            );
                             _fetchBibleChapter();
                           }
                         },
@@ -1757,7 +2067,11 @@ $explanation
                         isExpanded: true,
                         underline: const SizedBox(),
                         style: TextStyle(color: theme.accentTxt, fontSize: 14),
-                        items: _books.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
+                        items: _books
+                            .map(
+                              (b) => DropdownMenuItem(value: b, child: Text(b)),
+                            )
+                            .toList(),
                         onChanged: (val) {
                           if (val != null) {
                             setState(() {
@@ -1789,9 +2103,18 @@ $explanation
                         isExpanded: true,
                         underline: const SizedBox(),
                         style: TextStyle(color: theme.accentTxt, fontSize: 14),
-                        items: List.generate(_bibleBookChapters[_selectedBook] ?? 50, (index) => index + 1)
-                            .map((c) => DropdownMenuItem(value: c, child: Text('Ch. $c')))
-                            .toList(),
+                        items:
+                            List.generate(
+                                  _bibleBookChapters[_selectedBook] ?? 50,
+                                  (index) => index + 1,
+                                )
+                                .map(
+                                  (c) => DropdownMenuItem(
+                                    value: c,
+                                    child: Text('Ch. $c'),
+                                  ),
+                                )
+                                .toList(),
                         onChanged: (val) {
                           if (val != null) {
                             setState(() => _selectedChapter = val);
@@ -1808,12 +2131,17 @@ $explanation
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const VoiceBibleStudyScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const VoiceBibleStudyScreen(),
+                    ),
                   );
                 },
                 borderRadius: BorderRadius.circular(12),
                 child: GlassContainer(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   border: Border.all(color: theme.primaryBase.withOpacity(0.3)),
                   child: Row(
                     children: [
@@ -1831,14 +2159,19 @@ $explanation
                             ),
                             4.verticalSpace,
                             SecondaryText(
-                              text: 'Tap to have a natural verbal Q&A about scripture',
+                              text:
+                                  'Tap to have a natural verbal Q&A about scripture',
                               fontSize: 10,
                               color: theme.accentTxt.withOpacity(0.6),
                             ),
                           ],
                         ),
                       ),
-                      Icon(Icons.arrow_forward_ios, color: theme.primaryBase, size: 14),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        color: theme.primaryBase,
+                        size: 14,
+                      ),
                     ],
                   ),
                 ),
@@ -1851,7 +2184,11 @@ $explanation
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.format_size, color: theme.accentTxt.withOpacity(0.6), size: 16),
+                      Icon(
+                        Icons.format_size,
+                        color: theme.accentTxt.withOpacity(0.6),
+                        size: 16,
+                      ),
                       8.horizontalSpace,
                       _fontSizeOption('S', 'small'),
                       6.horizontalSpace,
@@ -1867,7 +2204,10 @@ $explanation
                           onTap: () => _toggleBibleTts(),
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               border: Border.all(color: Colors.white24),
                               borderRadius: BorderRadius.circular(16),
@@ -1876,7 +2216,11 @@ $explanation
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.volume_up, size: 14, color: theme.accentTxt.withOpacity(0.8)),
+                                Icon(
+                                  Icons.volume_up,
+                                  size: 14,
+                                  color: theme.accentTxt.withOpacity(0.8),
+                                ),
                                 4.horizontalSpace,
                                 SecondaryText(
                                   text: 'Read',
@@ -1893,7 +2237,10 @@ $explanation
                           onTap: () => _toggleBibleTts(),
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               border: Border.all(color: theme.primaryBase),
                               borderRadius: BorderRadius.circular(16),
@@ -1903,13 +2250,17 @@ $explanation
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  _bibleTtsState == 'playing' ? Icons.pause : Icons.play_arrow,
+                                  _bibleTtsState == 'playing'
+                                      ? Icons.pause
+                                      : Icons.play_arrow,
                                   size: 14,
                                   color: theme.primaryBase,
                                 ),
                                 4.horizontalSpace,
                                 SecondaryText(
-                                  text: _bibleTtsState == 'playing' ? 'Pause' : 'Resume',
+                                  text: _bibleTtsState == 'playing'
+                                      ? 'Pause'
+                                      : 'Resume',
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   color: theme.primaryBase,
@@ -1923,24 +2274,45 @@ $explanation
                           onTap: () => _toggleBibleTts(isStop: true),
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               border: Border.all(color: Colors.white24),
                               borderRadius: BorderRadius.circular(16),
                               color: Colors.transparent,
                             ),
-                            child: Icon(Icons.stop, size: 14, color: theme.accentTxt.withOpacity(0.8)),
+                            child: Icon(
+                              Icons.stop,
+                              size: 14,
+                              color: theme.accentTxt.withOpacity(0.8),
+                            ),
                           ),
                         ),
                       ],
                       12.horizontalSpace,
-                      Icon(Icons.palette_outlined, color: theme.accentTxt.withOpacity(0.6), size: 16),
+                      Icon(
+                        Icons.palette_outlined,
+                        color: theme.accentTxt.withOpacity(0.6),
+                        size: 16,
+                      ),
                       8.horizontalSpace,
-                      _bibleColorPaletteOption(const Color(0xFFC0FF00), activeBibleColor), // Lemon Green
+                      _bibleColorPaletteOption(
+                        const Color(0xFFC0FF00),
+                        activeBibleColor,
+                      ), // Lemon Green
                       8.horizontalSpace,
-                      _bibleColorPaletteOption(const Color(0xFFFF914D), activeBibleColor), // Orange
+                      _bibleColorPaletteOption(
+                        const Color(0xFFFF914D),
+                        activeBibleColor,
+                      ), // Orange
                       8.horizontalSpace,
-                      _bibleColorPaletteOption(theme.accentTxt, activeBibleColor, isReset: true), // Reset / White
+                      _bibleColorPaletteOption(
+                        theme.accentTxt,
+                        activeBibleColor,
+                        isReset: true,
+                      ), // Reset / White
                     ],
                   ),
                 ],
@@ -1948,7 +2320,11 @@ $explanation
               12.verticalSpace,
               Row(
                 children: [
-                  Icon(Icons.speed, color: theme.accentTxt.withOpacity(0.6), size: 16),
+                  Icon(
+                    Icons.speed,
+                    color: theme.accentTxt.withOpacity(0.6),
+                    size: 16,
+                  ),
                   8.horizontalSpace,
                   SecondaryText(
                     text: 'Speed:',
@@ -1963,8 +2339,12 @@ $explanation
                         inactiveTrackColor: Colors.white24,
                         thumbColor: theme.primaryBase,
                         overlayColor: theme.primaryBase.withOpacity(0.2),
-                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                        overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 6,
+                        ),
+                        overlayShape: const RoundSliderOverlayShape(
+                          overlayRadius: 14,
+                        ),
                       ),
                       child: Slider(
                         value: _bibleSpeechRate,
@@ -1989,7 +2369,7 @@ $explanation
                 ],
               ),
               12.verticalSpace,
-              
+
               // Verses view
               if (_verses.isNotEmpty) ...[
                 Row(
@@ -2001,13 +2381,19 @@ $explanation
                       fontWeight: FontWeight.bold,
                       color: theme.accentTxt,
                     ),
-                    if (_selectedText != null && _selectedText!.trim().isNotEmpty)
+                    if (_selectedText != null &&
+                        _selectedText!.trim().isNotEmpty)
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: theme.primaryBase,
                           foregroundColor: Colors.black,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
                         ),
                         onPressed: () {
                           _explainSelectedText(_selectedText!);
@@ -2015,14 +2401,18 @@ $explanation
                         icon: const Icon(Icons.auto_awesome, size: 14),
                         label: const Text(
                           'Explain Selected',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                   ],
                 ),
                 4.verticalSpace,
                 SecondaryText(
-                  text: 'Longpress and drag to highlight any verses, then select "Explain with AI" from the menu.',
+                  text:
+                      'Longpress and drag to highlight any verses, then select "Explain with AI" from the menu.',
                   fontSize: 11,
                   color: theme.accentTxt.withOpacity(0.5),
                 ),
@@ -2072,7 +2462,11 @@ $explanation
                     Expanded(
                       child: CustomButton(
                         label: 'Explanation',
-                        prefixIcon: Icon(Icons.auto_awesome, size: 18, color: theme.primaryBase),
+                        prefixIcon: Icon(
+                          Icons.auto_awesome,
+                          size: 18,
+                          color: theme.primaryBase,
+                        ),
                         loading: _isExplaining,
                         onPressed: _isExplaining ? null : _explainChapter,
                         isGlass: true,
@@ -2084,7 +2478,11 @@ $explanation
                         Expanded(
                           child: CustomButton(
                             label: 'Read Explanation',
-                            prefixIcon: Icon(Icons.volume_up, size: 18, color: theme.primaryBase),
+                            prefixIcon: Icon(
+                              Icons.volume_up,
+                              size: 18,
+                              color: theme.primaryBase,
+                            ),
                             onPressed: () => _toggleExplanationTts(),
                             isGlass: true,
                           ),
@@ -2092,8 +2490,16 @@ $explanation
                       ] else ...[
                         Expanded(
                           child: CustomButton(
-                            label: _explanationTtsState == 'playing' ? 'Pause' : 'Resume',
-                            prefixIcon: Icon(_explanationTtsState == 'playing' ? Icons.pause : Icons.play_arrow, size: 18, color: theme.primaryBase),
+                            label: _explanationTtsState == 'playing'
+                                ? 'Pause'
+                                : 'Resume',
+                            prefixIcon: Icon(
+                              _explanationTtsState == 'playing'
+                                  ? Icons.pause
+                                  : Icons.play_arrow,
+                              size: 18,
+                              color: theme.primaryBase,
+                            ),
                             onPressed: () => _toggleExplanationTts(),
                             isGlass: true,
                           ),
@@ -2107,8 +2513,13 @@ $explanation
                             border: Border.all(color: Colors.white24),
                           ),
                           child: IconButton(
-                            icon: Icon(Icons.stop, color: theme.accentTxt, size: 18),
-                            onPressed: () => _toggleExplanationTts(isStop: true),
+                            icon: Icon(
+                              Icons.stop,
+                              color: theme.accentTxt,
+                              size: 18,
+                            ),
+                            onPressed: () =>
+                                _toggleExplanationTts(isStop: true),
                           ),
                         ),
                       ],
@@ -2116,7 +2527,7 @@ $explanation
                   ],
                 ),
               ],
-              
+
               // Explanation block
               if (_aiExplanation != null) ...[
                 24.verticalSpace,
@@ -2131,11 +2542,21 @@ $explanation
                     ),
                     Row(
                       children: [
-                        _colorPaletteOption(const Color(0xFFC0FF00), activeColor), // Lemon Green
+                        _colorPaletteOption(
+                          const Color(0xFFC0FF00),
+                          activeColor,
+                        ), // Lemon Green
                         8.horizontalSpace,
-                        _colorPaletteOption(const Color(0xFFFF914D), activeColor), // Orange
+                        _colorPaletteOption(
+                          const Color(0xFFFF914D),
+                          activeColor,
+                        ), // Orange
                         8.horizontalSpace,
-                        _colorPaletteOption(theme.accentTxt, activeColor, isReset: true), // Reset / White
+                        _colorPaletteOption(
+                          theme.accentTxt,
+                          activeColor,
+                          isReset: true,
+                        ), // Reset / White
                       ],
                     ),
                   ],
@@ -2147,8 +2568,15 @@ $explanation
                   child: MarkdownBody(
                     data: _aiExplanation!,
                     styleSheet: MarkdownStyleSheet(
-                      p: TextStyle(color: activeColor, fontSize: 14, height: 1.6),
-                      strong: TextStyle(color: theme.primaryBase, fontWeight: FontWeight.bold),
+                      p: TextStyle(
+                        color: activeColor,
+                        fontSize: 14,
+                        height: 1.6,
+                      ),
+                      strong: TextStyle(
+                        color: theme.primaryBase,
+                        fontWeight: FontWeight.bold,
+                      ),
                       blockquote: TextStyle(
                         color: theme.errorPrimary,
                         fontStyle: FontStyle.italic,
@@ -2214,7 +2642,8 @@ $explanation
               ),
               32.verticalSpace,
               PrimaryText(
-                text: 'Generating ${_getScopeFriendlyName(_quizScopeType)} Quiz... 📖\n\nYour questions are being generated, please sit back and be prepared...',
+                text:
+                    'Generating ${_getScopeFriendlyName(_quizScopeType)} Quiz... 📖\n\nYour questions are being generated, please sit back and be prepared...',
                 textAlign: TextAlign.center,
                 fontSize: 16,
                 color: theme.accentTxt.withOpacity(0.9),
@@ -2244,14 +2673,15 @@ $explanation
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PrimaryText(
-            text: 'Test Your Scripture Knowledge',
+            text: 'Test Your Knowledge',
             color: theme.accentTxt,
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
           12.verticalSpace,
           SecondaryText(
-            text: 'Engage with daily quizzes generated directly by your AI study assistant.',
+            text:
+                'Engage with daily quizzes generated directly by your AI study assistant.',
             color: theme.accentTxt.withOpacity(0.6),
           ),
           16.verticalSpace,
@@ -2270,7 +2700,7 @@ $explanation
             },
           ),
           24.verticalSpace,
-          
+
           // Question count selection
           PrimaryText(
             text: 'Number of Questions',
@@ -2296,7 +2726,9 @@ $explanation
                       child: PrimaryText(
                         text: '$count',
                         color: theme.accentTxt,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
                       ),
                     ),
                   ).rippleClick(() => setState(() => _questionCount = count)),
@@ -2314,7 +2746,10 @@ $explanation
           12.verticalSpace,
           GlassContainer(
             padding: const EdgeInsets.all(16),
-            border: Border.all(color: theme.primaryBase.withOpacity(0.3), width: 1),
+            border: Border.all(
+              color: theme.primaryBase.withOpacity(0.3),
+              width: 1,
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -2337,7 +2772,11 @@ $explanation
                     ],
                   ),
                 ),
-                Icon(Icons.arrow_forward_ios, color: theme.primaryBase, size: 16),
+                Icon(
+                  Icons.arrow_forward_ios,
+                  color: theme.primaryBase,
+                  size: 16,
+                ),
               ],
             ),
           ).rippleClick(() async {
@@ -2356,10 +2795,13 @@ $explanation
                 _quizScopeType = result['scopeType']!;
                 _chapterOrTopicController.text = result['scopeValue']!;
               });
-              AnalyticsService.logQuizScopeSelected(_quizScopeType, _chapterOrTopicController.text);
+              AnalyticsService.logQuizScopeSelected(
+                _quizScopeType,
+                _chapterOrTopicController.text,
+              );
             }
           }),
-          
+
           24.verticalSpace,
           // Timed Quiz Settings (Premium Feature)
           Row(
@@ -2371,11 +2813,7 @@ $explanation
                 fontWeight: FontWeight.bold,
               ),
               8.horizontalSpace,
-              const Icon(
-                Icons.star,
-                color: Color(0xFFF59E0B),
-                size: 14,
-              ),
+              const Icon(Icons.star, color: Color(0xFFF59E0B), size: 14),
             ],
           ),
           12.verticalSpace,
@@ -2428,7 +2866,10 @@ $explanation
                       onChanged: (val) {
                         final authStore = context.read<AppAuthProvider>();
                         if (!authStore.isPro) {
-                          AppHelper.showPaywall(context, feature: 'Timed Quiz Mode');
+                          AppHelper.showPaywall(
+                            context,
+                            feature: 'Timed Quiz Mode',
+                          );
                           return;
                         }
                         setState(() {
@@ -2464,10 +2905,14 @@ $explanation
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               decoration: BoxDecoration(
-                                color: isSelected ? theme.primaryBase.withOpacity(0.1) : Colors.transparent,
+                                color: isSelected
+                                    ? theme.primaryBase.withOpacity(0.1)
+                                    : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: isSelected ? theme.primaryBase : Colors.white12,
+                                  color: isSelected
+                                      ? theme.primaryBase
+                                      : Colors.white12,
                                   width: isSelected ? 1.5 : 1.0,
                                 ),
                               ),
@@ -2476,7 +2921,9 @@ $explanation
                                   text: '$secs sec',
                                   color: theme.accentTxt,
                                   fontSize: 13,
-                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                  fontWeight: isSelected
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
                                 ),
                               ),
                             ),
@@ -2486,62 +2933,66 @@ $explanation
                     }).toList(),
                   ),
                 ],
-              16.verticalSpace,
-              const Divider(color: Colors.white12, height: 1),
-              16.verticalSpace,
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            PrimaryText(
-                              text: 'Voice Assistant Mode 🎙️',
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: theme.accentTxt,
-                            ),
-                            if (!isPro) ...[
-                              8.horizontalSpace,
-                              Icon(
-                                Icons.lock_outline,
-                                color: theme.accentTxt.withOpacity(0.5),
-                                size: 14,
+                16.verticalSpace,
+                const Divider(color: Colors.white12, height: 1),
+                16.verticalSpace,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              PrimaryText(
+                                text: 'Voice Assistant Mode 🎙️',
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: theme.accentTxt,
                               ),
+                              if (!isPro) ...[
+                                8.horizontalSpace,
+                                Icon(
+                                  Icons.lock_outline,
+                                  color: theme.accentTxt.withOpacity(0.5),
+                                  size: 14,
+                                ),
+                              ],
                             ],
-                          ],
-                        ),
-                        4.verticalSpace,
-                        SecondaryText(
-                          text: 'Quiz Master reads questions & listens to answers',
-                          fontSize: 11,
-                          color: theme.accentTxt.withOpacity(0.5),
-                        ),
-                      ],
+                          ),
+                          4.verticalSpace,
+                          SecondaryText(
+                            text:
+                                'Quiz Master reads questions & listens to answers',
+                            fontSize: 11,
+                            color: theme.accentTxt.withOpacity(0.5),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Switch(
-                    value: _voiceQuizMode,
-                    activeThumbColor: theme.primaryBase,
-                    activeTrackColor: theme.primaryBase.withOpacity(0.3),
-                    inactiveThumbColor: theme.accentTxt.withOpacity(0.4),
-                    inactiveTrackColor: Colors.white12,
-                    onChanged: (val) {
-                      final authStore = context.read<AppAuthProvider>();
-                      if (!authStore.isPro) {
-                        AppHelper.showPaywall(context, feature: 'Voice Quiz Master Mode');
-                        return;
-                      }
-                      setState(() {
-                        _voiceQuizMode = val;
-                      });
-                    },
-                  ),
-                ],
-              ),
+                    Switch(
+                      value: _voiceQuizMode,
+                      activeThumbColor: theme.primaryBase,
+                      activeTrackColor: theme.primaryBase.withOpacity(0.3),
+                      inactiveThumbColor: theme.accentTxt.withOpacity(0.4),
+                      inactiveTrackColor: Colors.white12,
+                      onChanged: (val) {
+                        final authStore = context.read<AppAuthProvider>();
+                        if (!authStore.isPro) {
+                          AppHelper.showPaywall(
+                            context,
+                            feature: 'Voice Quiz Master Mode',
+                          );
+                          return;
+                        }
+                        setState(() {
+                          _voiceQuizMode = val;
+                        });
+                      },
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -2575,7 +3026,9 @@ $explanation
                     style: ElevatedButton.styleFrom(
                       backgroundColor: theme.primaryBase,
                       foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
                     onPressed: _saveCustomReadChapter,
@@ -2590,11 +3043,13 @@ $explanation
               ),
             ],
           ),
-          
+
           32.verticalSpace,
-          
+
           // Action button
-          if ((_quizScopeType == 'chapter' || _quizScopeType == 'deep_learning') && _chapterOrTopicController.text.trim().isEmpty) ...[
+          if ((_quizScopeType == 'chapter' ||
+                  _quizScopeType == 'deep_learning') &&
+              _chapterOrTopicController.text.trim().isEmpty) ...[
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -2609,7 +3064,8 @@ $explanation
                 ),
               ),
             ),
-          ] else if (_quizScopeType == 'custom' && _chapterOrTopicController.text.trim().isEmpty) ...[
+          ] else if (_quizScopeType == 'custom' &&
+              _chapterOrTopicController.text.trim().isEmpty) ...[
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -2625,10 +3081,7 @@ $explanation
               ),
             ),
           ] else ...[
-            CustomButton(
-              label: 'Start Quiz',
-              onPressed: _generateQuiz,
-            ),
+            CustomButton(label: 'Start Quiz', onPressed: _generateQuiz),
           ],
           120.verticalSpace,
         ],
@@ -2710,7 +3163,8 @@ $explanation
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               SecondaryText(
-                text: 'Question ${_currentQuestionIndex + 1} of ${_quizQuestions.length} (${_quizQuestions.length - (_currentQuestionIndex + 1)} remaining)',
+                text:
+                    'Question ${_currentQuestionIndex + 1} of ${_quizQuestions.length} (${_quizQuestions.length - (_currentQuestionIndex + 1)} remaining)',
                 color: theme.accentTxt.withOpacity(0.6),
                 fontWeight: FontWeight.bold,
               ),
@@ -2738,13 +3192,17 @@ $explanation
               children: [
                 Icon(
                   Icons.timer,
-                  color: _secondsRemainingForQuestion <= 3 ? theme.errorPrimary : theme.primaryBase,
+                  color: _secondsRemainingForQuestion <= 3
+                      ? theme.errorPrimary
+                      : theme.primaryBase,
                   size: 20,
                 ),
                 8.horizontalSpace,
                 PrimaryText(
                   text: '$_secondsRemainingForQuestion seconds remaining',
-                  color: _secondsRemainingForQuestion <= 3 ? theme.errorPrimary : theme.accentTxt,
+                  color: _secondsRemainingForQuestion <= 3
+                      ? theme.errorPrimary
+                      : theme.accentTxt,
                   fontWeight: FontWeight.bold,
                   fontSize: 15,
                 ),
@@ -2760,13 +3218,15 @@ $explanation
                 children: [
                   Icon(
                     _isQuizSpeechListening ? Icons.mic : Icons.volume_up,
-                    color: _isQuizSpeechListening ? theme.errorPrimary : theme.primaryBase,
+                    color: _isQuizSpeechListening
+                        ? theme.errorPrimary
+                        : theme.primaryBase,
                   ),
                   12.horizontalSpace,
                   Expanded(
                     child: SecondaryText(
-                      text: _isQuizSpeechListening 
-                          ? "Quiz Master Listening... Speak your choice (e.g. 'Option A')" 
+                      text: _isQuizSpeechListening
+                          ? "Quiz Master Listening... Speak your choice (e.g. 'Option A')"
                           : "Quiz Master Speaking...",
                       color: Colors.white70,
                       fontSize: 12,
@@ -2774,7 +3234,11 @@ $explanation
                   ),
                   if (!_isAnswerSubmitted)
                     IconButton(
-                      icon: Icon(Icons.refresh, color: theme.accentTxt.withOpacity(0.5), size: 18),
+                      icon: Icon(
+                        Icons.refresh,
+                        color: theme.accentTxt.withOpacity(0.5),
+                        size: 18,
+                      ),
                       onPressed: () {
                         _speakActiveQuestion();
                       },
@@ -2817,16 +3281,17 @@ $explanation
                       // Save to Journal button
                       IconButton(
                         icon: Icon(
-                          _savedQuestions.contains(questionText) 
-                              ? Icons.bookmark 
-                              : Icons.bookmark_border, 
+                          _savedQuestions.contains(questionText)
+                              ? Icons.bookmark
+                              : Icons.bookmark_border,
                           size: 18,
                         ),
-                        color: _savedQuestions.contains(questionText) 
-                            ? theme.primaryBase 
+                        color: _savedQuestions.contains(questionText)
+                            ? theme.primaryBase
                             : theme.accentTxt.withOpacity(0.7),
                         tooltip: 'Save to Journal',
-                        onPressed: () => _saveQuestionToJournal(currentQuestion),
+                        onPressed: () =>
+                            _saveQuestionToJournal(currentQuestion),
                       ),
                     ],
                   ),
@@ -2857,48 +3322,62 @@ $explanation
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 12.0),
-              child: GlassContainer(
-                padding: const EdgeInsets.all(16),
-                color: tileColor,
-                border: Border.all(color: borderColor, width: isSelected || _isAnswerSubmitted ? 2.0 : 1.0),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isSelected ? theme.primaryBase : theme.accentTxt.withOpacity(0.05),
-                        border: Border.all(color: isSelected ? theme.primaryBase : Colors.white24),
-                      ),
-                      child: Center(
-                        child: PrimaryText(
-                          text: String.fromCharCode(65 + index), // A, B, C, D
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? Colors.black : theme.accentTxt,
+              child:
+                  GlassContainer(
+                    padding: const EdgeInsets.all(16),
+                    color: tileColor,
+                    border: Border.all(
+                      color: borderColor,
+                      width: isSelected || _isAnswerSubmitted ? 2.0 : 1.0,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isSelected
+                                ? theme.primaryBase
+                                : theme.accentTxt.withOpacity(0.05),
+                            border: Border.all(
+                              color: isSelected
+                                  ? theme.primaryBase
+                                  : Colors.white24,
+                            ),
+                          ),
+                          child: Center(
+                            child: PrimaryText(
+                              text: String.fromCharCode(
+                                65 + index,
+                              ), // A, B, C, D
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: isSelected
+                                  ? Colors.black
+                                  : theme.accentTxt,
+                            ),
+                          ),
                         ),
-                      ),
+                        16.horizontalSpace,
+                        Expanded(
+                          child: SecondaryText(
+                            text: options[index],
+                            fontSize: 14,
+                            color: theme.accentTxt,
+                          ),
+                        ),
+                      ],
                     ),
-                    16.horizontalSpace,
-                    Expanded(
-                      child: SecondaryText(
-                        text: options[index],
-                        fontSize: 14,
-                        color: theme.accentTxt,
-                      ),
-                    ),
-                  ],
-                ),
-              ).rippleClick(() {
-                if (!_isAnswerSubmitted) {
-                  if (_isTimed) {
-                    _selectAndSubmitTimedAnswer(index);
-                  } else {
-                    setState(() => _selectedAnswerIndex = index);
-                  }
-                }
-              }),
+                  ).rippleClick(() {
+                    if (!_isAnswerSubmitted) {
+                      if (_isTimed) {
+                        _selectAndSubmitTimedAnswer(index);
+                      } else {
+                        setState(() => _selectedAnswerIndex = index);
+                      }
+                    }
+                  }),
             );
           }),
 
@@ -2911,7 +3390,10 @@ $explanation
                 TextButton(
                   onPressed: _confirmCancelQuiz,
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                   ),
                   child: SecondaryText(
                     text: 'Cancel',
@@ -2925,7 +3407,9 @@ $explanation
                   child: CustomButton(
                     key: const ValueKey('submit_answer_button'),
                     label: 'Submit Answer',
-                    onPressed: _selectedAnswerIndex != null ? _submitAnswer : null,
+                    onPressed: _selectedAnswerIndex != null
+                        ? _submitAnswer
+                        : null,
                   ),
                 ),
               ],
@@ -2943,17 +3427,25 @@ $explanation
                       Icon(
                         _selectedAnswerIndex == correctAnswerIndex
                             ? Icons.check_circle
-                            : (_selectedAnswerIndex == -1 ? Icons.timer_off : Icons.error),
-                        color: _selectedAnswerIndex == correctAnswerIndex ? theme.successPrimary : theme.errorPrimary,
+                            : (_selectedAnswerIndex == -1
+                                  ? Icons.timer_off
+                                  : Icons.error),
+                        color: _selectedAnswerIndex == correctAnswerIndex
+                            ? theme.successPrimary
+                            : theme.errorPrimary,
                         size: 20,
                       ),
                       8.horizontalSpace,
                       PrimaryText(
                         text: _selectedAnswerIndex == correctAnswerIndex
                             ? 'Correct!'
-                            : (_selectedAnswerIndex == -1 ? "Time's Up!" : 'Incorrect'),
+                            : (_selectedAnswerIndex == -1
+                                  ? "Time's Up!"
+                                  : 'Incorrect'),
                         fontWeight: FontWeight.bold,
-                        color: _selectedAnswerIndex == correctAnswerIndex ? theme.successPrimary : theme.errorPrimary,
+                        color: _selectedAnswerIndex == correctAnswerIndex
+                            ? theme.successPrimary
+                            : theme.errorPrimary,
                       ),
                     ],
                   ),
@@ -2972,7 +3464,10 @@ $explanation
                 TextButton(
                   onPressed: _confirmCancelQuiz,
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                   ),
                   child: SecondaryText(
                     text: 'Cancel',
@@ -2985,7 +3480,9 @@ $explanation
                 Expanded(
                   child: CustomButton(
                     key: const ValueKey('next_question_button'),
-                    label: _currentQuestionIndex < _quizQuestions.length - 1 ? 'Next Question' : 'Finish Quiz',
+                    label: _currentQuestionIndex < _quizQuestions.length - 1
+                        ? 'Next Question'
+                        : 'Finish Quiz',
                     onPressed: _nextQuestion,
                   ),
                 ),
@@ -3001,7 +3498,8 @@ $explanation
   Widget _buildQuizFinishedScreen(AppTheme theme) {
     final authStore = context.read<AppAuthProvider>();
     final ratio = _score / _quizQuestions.length;
-    String feedback = 'Good effort! Study more scripture chapters to earn a perfect score.';
+    String feedback =
+        'Good effort! Study more scripture chapters to earn a perfect score.';
     if (ratio == 1.0) {
       feedback = 'Perfect! You have demonstrated exceptional Bible knowledge!';
     } else if (ratio >= 0.7) {
@@ -3067,15 +3565,21 @@ $explanation
                   onPressed: () {
                     final downloadUrl = ConfigService().updateUrl;
                     final scopeName = _getScopeFriendlyName(_quizScopeType);
-                    final isBible = _quizScopeType == 'general' || _quizScopeType == 'chapter' || _quizScopeType == 'deep_learning';
+                    final isBible =
+                        _quizScopeType == 'general' ||
+                        _quizScopeType == 'chapter' ||
+                        _quizScopeType == 'deep_learning';
                     final emoji = isBible ? ' 📖' : '';
                     ShareService.captureAndShare(
                       context,
-                      text: "$scopeName Quiz completed on MindPilot!$emoji Score: $_score/${_quizQuestions.length}.\n\n$downloadUrl",
+                      text:
+                          "$scopeName Quiz completed on MindPilot!$emoji Score: $_score/${_quizQuestions.length}.\n\n$downloadUrl",
                       widget: ShareableCard(
                         mode: ShareableCardMode.insight,
-                        insightTitle: '$scopeName Quiz Score: $_score/${_quizQuestions.length}',
-                        insightContent: 'I scored $_score out of ${_quizQuestions.length} questions on the MindPilot $scopeName Quiz! Knowledge level: ${_score == _quizQuestions.length ? "Master 🌟" : "Scholar 📖"}.',
+                        insightTitle:
+                            '$scopeName Quiz Score: $_score/${_quizQuestions.length}',
+                        insightContent:
+                            'I scored $_score out of ${_quizQuestions.length} questions on the MindPilot $scopeName Quiz! Knowledge level: ${_score == _quizQuestions.length ? "Master 🌟" : "Scholar 📖"}.',
                         userName: authStore.user?.displayName,
                       ),
                     );
@@ -3110,8 +3614,15 @@ $explanation
       ),
     );
   }
-  Widget _colorPaletteOption(Color color, Color activeColor, {bool isReset = false}) {
-    final isSelected = isReset ? (_customExplanationColor == null) : (_customExplanationColor == color);
+
+  Widget _colorPaletteOption(
+    Color color,
+    Color activeColor, {
+    bool isReset = false,
+  }) {
+    final isSelected = isReset
+        ? (_customExplanationColor == null)
+        : (_customExplanationColor == color);
     AppTheme theme = context.watch();
     return Container(
       width: 18,
@@ -3129,7 +3640,7 @@ $explanation
                   color: color.withOpacity(0.4),
                   blurRadius: 6,
                   spreadRadius: 2,
-                )
+                ),
               ]
             : null,
       ),
@@ -3143,8 +3654,14 @@ $explanation
     });
   }
 
-  Widget _bibleColorPaletteOption(Color color, Color activeColor, {bool isReset = false}) {
-    final isSelected = isReset ? (_customBibleColor == null) : (_customBibleColor == color);
+  Widget _bibleColorPaletteOption(
+    Color color,
+    Color activeColor, {
+    bool isReset = false,
+  }) {
+    final isSelected = isReset
+        ? (_customBibleColor == null)
+        : (_customBibleColor == color);
     AppTheme theme = context.watch();
     return Container(
       width: 18,
@@ -3162,7 +3679,7 @@ $explanation
                   color: color.withOpacity(0.4),
                   blurRadius: 6,
                   spreadRadius: 2,
-                )
+                ),
               ]
             : null,
       ),
@@ -3261,12 +3778,19 @@ $explanation
       if (mounted) {
         AppHelper.watchAdForAction(
           context,
-          promptText: 'You have used your 3 free ${modeKey}s for today. Watch a video ad to unlock another one!',
+          promptText:
+              'You have used your 3 free ${modeKey}s for today. Watch a video ad to unlock another one!',
           onReward: () {
             if (modeKey == 'riddle') {
-              AnalyticsService.logRiddleGenerated(isFree: false, count: count + 1);
+              AnalyticsService.logRiddleGenerated(
+                isFree: false,
+                count: count + 1,
+              );
             } else {
-              AnalyticsService.logJokeGenerated(isFree: false, count: count + 1);
+              AnalyticsService.logJokeGenerated(
+                isFree: false,
+                count: count + 1,
+              );
             }
             _generateRiddleOrJoke();
           },
@@ -3313,16 +3837,19 @@ $explanation
     } else if (_riddlesCategory == 'logic') {
       categoryText = 'logic, critical thinking, and puzzles';
     } else if (_riddlesCategory == 'tech') {
-      categoryText = 'technology, coding, computer science, and software engineering';
+      categoryText =
+          'technology, coding, computer science, and software engineering';
     } else {
-      categoryText = 'general knowledge, science, literature, history, and life';
+      categoryText =
+          'general knowledge, science, literature, history, and life';
     }
 
     String prompt = '';
     String systemInstruction = '';
 
     if (_riddlesMode == 'riddle') {
-      prompt = """
+      prompt =
+          """
 You are a precise riddle generator. Generate exactly 1 riddle about: $categoryText.
 The riddle MUST be clever, engaging, and suitable for improving thinking skills.
 CRITICAL: No inappropriate, mature, political, or offensive content under any circumstances. Ensure the content is completely clean and constructive.
@@ -3334,9 +3861,11 @@ The JSON object must have exactly these keys:
 - "hint": A subtle clue or hint.
 - "explanation": A brief explanation of the riddle answer.
 """;
-      systemInstruction = "You are a precise riddle generator. Generate a clever, clean riddle on the chosen category. Return ONLY raw JSON.";
+      systemInstruction =
+          "You are a precise riddle generator. Generate a clever, clean riddle on the chosen category. Return ONLY raw JSON.";
     } else {
-      prompt = """
+      prompt =
+          """
 You are a precise joke generator. Generate exactly 1 joke or pun about: $categoryText.
 The joke MUST be clean, lighthearted, and funny.
 CRITICAL: No inappropriate, mature, political, or offensive content under any circumstances. Ensure the content is completely clean and constructive.
@@ -3346,7 +3875,8 @@ The JSON object must have exactly these keys:
 - "setup": The joke setup or question.
 - "punchline": The punchline or answer.
 """;
-      systemInstruction = "You are a precise joke generator. Generate a clean, funny joke on the chosen category. Return ONLY raw JSON.";
+      systemInstruction =
+          "You are a precise joke generator. Generate a clean, funny joke on the chosen category. Return ONLY raw JSON.";
     }
 
     try {
@@ -3362,30 +3892,44 @@ The JSON object must have exactly these keys:
         final Map<String, dynamic> decoded = jsonDecode(cleanJson);
         setState(() {
           if (_riddlesMode == 'riddle') {
-            _currentRiddleText = decoded['riddle']?.toString() ?? 'What gets wetter the more it dries?';
+            _currentRiddleText =
+                decoded['riddle']?.toString() ??
+                'What gets wetter the more it dries?';
             _currentRiddleAnswer = decoded['answer']?.toString() ?? 'A towel';
-            _currentRiddleHint = decoded['hint']?.toString() ?? 'You use it after a shower.';
-            _currentRiddleExplanation = decoded['explanation']?.toString() ?? 'A towel absorbs water to dry things, so it becomes wet.';
+            _currentRiddleHint =
+                decoded['hint']?.toString() ?? 'You use it after a shower.';
+            _currentRiddleExplanation =
+                decoded['explanation']?.toString() ??
+                'A towel absorbs water to dry things, so it becomes wet.';
           } else {
-            _currentJokeSetup = decoded['setup']?.toString() ?? 'Why did the programmer quit their job?';
-            _currentJokePunchline = decoded['punchline']?.toString() ?? 'Because they didn\'t get arrays.';
+            _currentJokeSetup =
+                decoded['setup']?.toString() ??
+                'Why did the programmer quit their job?';
+            _currentJokePunchline =
+                decoded['punchline']?.toString() ??
+                'Because they didn\'t get arrays.';
           }
         });
       }
     } catch (e) {
       setState(() {
         if (_riddlesMode == 'riddle') {
-          _currentRiddleText = 'I am something when you cut me you cry, what am I?';
+          _currentRiddleText =
+              'I am something when you cut me you cry, what am I?';
           _currentRiddleAnswer = 'An onion';
           _currentRiddleHint = 'Common kitchen vegetable used in cooking.';
-          _currentRiddleExplanation = 'Cutting onions releases a chemical that irritates the eyes, causing tears.';
+          _currentRiddleExplanation =
+              'Cutting onions releases a chemical that irritates the eyes, causing tears.';
         } else {
           _currentJokeSetup = 'Why did the laptop go to the doctor?';
           _currentJokePunchline = 'Because it had a virus!';
         }
       });
       if (mounted) {
-        context.showInAppNotification('Failed to generate. Loaded a default one instead.', type: InAppNotificationType.info);
+        context.showInAppNotification(
+          'Failed to generate. Loaded a default one instead.',
+          type: InAppNotificationType.info,
+        );
       }
     } finally {
       setState(() {
@@ -3416,13 +3960,21 @@ The JSON object must have exactly these keys:
 
     setState(() {
       _riddleChecked = true;
-      _riddleCorrect = cleanGuess == cleanAnswer || cleanAnswer.contains(cleanGuess) && cleanGuess.length >= 3;
+      _riddleCorrect =
+          cleanGuess == cleanAnswer ||
+          cleanAnswer.contains(cleanGuess) && cleanGuess.length >= 3;
     });
 
     if (_riddleCorrect) {
-      context.showInAppNotification('Spot on! Correct answer 🎉', type: InAppNotificationType.success);
+      context.showInAppNotification(
+        'Spot on! Correct answer 🎉',
+        type: InAppNotificationType.success,
+      );
     } else {
-      context.showInAppNotification('Not quite! Try again or reveal the hint/answer.', type: InAppNotificationType.error);
+      context.showInAppNotification(
+        'Not quite! Try again or reveal the hint/answer.',
+        type: InAppNotificationType.error,
+      );
     }
   }
 
@@ -3458,7 +4010,9 @@ The JSON object must have exactly these keys:
       );
     }
 
-    final hasContent = _riddlesMode == 'riddle' ? _currentRiddleText != null : _currentJokeSetup != null;
+    final hasContent = _riddlesMode == 'riddle'
+        ? _currentRiddleText != null
+        : _currentJokeSetup != null;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -3473,7 +4027,8 @@ The JSON object must have exactly these keys:
           ),
           12.verticalSpace,
           SecondaryText(
-            text: 'Challenge your mind with riddles or relax with lighthearted jokes generated by Gemini AI.',
+            text:
+                'Challenge your mind with riddles or relax with lighthearted jokes generated by Gemini AI.',
             color: theme.accentTxt.withOpacity(0.6),
           ),
           20.verticalSpace,
@@ -3484,49 +4039,67 @@ The JSON object must have exactly these keys:
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: GlassContainer(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    gradient: _riddlesMode == 'riddle' ? theme.glassGradient : null,
-                    border: Border.all(
-                      color: _riddlesMode == 'riddle' ? theme.primaryBase : Colors.white12,
-                      width: _riddlesMode == 'riddle' ? 2.0 : 1.0,
-                    ),
-                    child: Center(
-                      child: PrimaryText(
-                        text: '🧠 Riddles',
-                        color: theme.accentTxt,
-                        fontWeight: _riddlesMode == 'riddle' ? FontWeight.bold : FontWeight.normal,
+                  child:
+                      GlassContainer(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        gradient: _riddlesMode == 'riddle'
+                            ? theme.glassGradient
+                            : null,
+                        border: Border.all(
+                          color: _riddlesMode == 'riddle'
+                              ? theme.primaryBase
+                              : Colors.white12,
+                          width: _riddlesMode == 'riddle' ? 2.0 : 1.0,
+                        ),
+                        child: Center(
+                          child: PrimaryText(
+                            text: '🧠 Riddles',
+                            color: theme.accentTxt,
+                            fontWeight: _riddlesMode == 'riddle'
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ).rippleClick(
+                        () => setState(() {
+                          _riddlesMode = 'riddle';
+                          _currentRiddleText = null;
+                          _currentJokeSetup = null;
+                        }),
                       ),
-                    ),
-                  ).rippleClick(() => setState(() {
-                    _riddlesMode = 'riddle';
-                    _currentRiddleText = null;
-                    _currentJokeSetup = null;
-                  })),
                 ),
               ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: GlassContainer(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    gradient: _riddlesMode == 'joke' ? theme.glassGradient : null,
-                    border: Border.all(
-                      color: _riddlesMode == 'joke' ? theme.primaryBase : Colors.white12,
-                      width: _riddlesMode == 'joke' ? 2.0 : 1.0,
-                    ),
-                    child: Center(
-                      child: PrimaryText(
-                        text: '😂 Jokes',
-                        color: theme.accentTxt,
-                        fontWeight: _riddlesMode == 'joke' ? FontWeight.bold : FontWeight.normal,
+                  child:
+                      GlassContainer(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        gradient: _riddlesMode == 'joke'
+                            ? theme.glassGradient
+                            : null,
+                        border: Border.all(
+                          color: _riddlesMode == 'joke'
+                              ? theme.primaryBase
+                              : Colors.white12,
+                          width: _riddlesMode == 'joke' ? 2.0 : 1.0,
+                        ),
+                        child: Center(
+                          child: PrimaryText(
+                            text: '😂 Jokes',
+                            color: theme.accentTxt,
+                            fontWeight: _riddlesMode == 'joke'
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ).rippleClick(
+                        () => setState(() {
+                          _riddlesMode = 'joke';
+                          _currentRiddleText = null;
+                          _currentJokeSetup = null;
+                        }),
                       ),
-                    ),
-                  ).rippleClick(() => setState(() {
-                    _riddlesMode = 'joke';
-                    _currentRiddleText = null;
-                    _currentJokeSetup = null;
-                  })),
                 ),
               ),
             ],
@@ -3564,7 +4137,9 @@ The JSON object must have exactly these keys:
               child: Column(
                 children: [
                   Icon(
-                    _riddlesMode == 'riddle' ? Icons.lightbulb_outline : Icons.sentiment_satisfied_alt,
+                    _riddlesMode == 'riddle'
+                        ? Icons.lightbulb_outline
+                        : Icons.sentiment_satisfied_alt,
                     size: 48,
                     color: theme.primaryBase,
                   ),
@@ -3588,7 +4163,9 @@ The JSON object must have exactly these keys:
                   ),
                   24.verticalSpace,
                   CustomButton(
-                    label: _riddlesMode == 'riddle' ? 'Generate Riddle' : 'Generate Joke',
+                    label: _riddlesMode == 'riddle'
+                        ? 'Generate Riddle'
+                        : 'Generate Joke',
                     onPressed: _checkRiddleOrJokeAccessAndGenerate,
                   ),
                 ],
@@ -3607,7 +4184,10 @@ The JSON object must have exactly these keys:
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: theme.primaryBase.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(6),
@@ -3636,7 +4216,9 @@ The JSON object must have exactly these keys:
                           ] else ...[
                             IconButton(
                               icon: Icon(
-                                _riddleJokeTtsState == 'playing' ? Icons.pause : Icons.play_arrow,
+                                _riddleJokeTtsState == 'playing'
+                                    ? Icons.pause
+                                    : Icons.play_arrow,
                                 color: theme.primaryBase,
                                 size: 18,
                               ),
@@ -3653,12 +4235,15 @@ The JSON object must have exactly these keys:
                               ),
                               constraints: const BoxConstraints(),
                               padding: EdgeInsets.zero,
-                              onPressed: () => _toggleRiddleOrJokeTts(isStop: true),
+                              onPressed: () =>
+                                  _toggleRiddleOrJokeTts(isStop: true),
                             ),
                           ],
                           8.horizontalSpace,
                           Icon(
-                            _riddlesMode == 'riddle' ? Icons.help_outline : Icons.sentiment_satisfied,
+                            _riddlesMode == 'riddle'
+                                ? Icons.help_outline
+                                : Icons.sentiment_satisfied,
                             color: theme.primaryBase,
                             size: 18,
                           ),
@@ -3686,12 +4271,18 @@ The JSON object must have exactly these keys:
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.05),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.amber.withOpacity(0.3)),
+                          border: Border.all(
+                            color: Colors.amber.withOpacity(0.3),
+                          ),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.lightbulb, color: Colors.amber, size: 18),
+                            const Icon(
+                              Icons.lightbulb,
+                              color: Colors.amber,
+                              size: 18,
+                            ),
                             10.horizontalSpace,
                             Expanded(
                               child: SecondaryText(
@@ -3735,8 +4326,12 @@ The JSON object must have exactly these keys:
                           child: CustomButton(
                             label: _hintShown ? 'Hint On' : 'Hint',
                             isOutline: true,
-                            borderColor: _hintShown ? Colors.amber : Colors.white24,
-                            textColor: _hintShown ? Colors.amber : Colors.white70,
+                            borderColor: _hintShown
+                                ? Colors.amber
+                                : Colors.white24,
+                            textColor: _hintShown
+                                ? Colors.amber
+                                : Colors.white70,
                             onPressed: () => setState(() => _hintShown = true),
                           ),
                         ),
@@ -3751,7 +4346,8 @@ The JSON object must have exactly these keys:
                               setState(() {
                                 _riddleChecked = true;
                                 _riddleCorrect = false;
-                                _riddleGuessController.text = _currentRiddleAnswer ?? '';
+                                _riddleGuessController.text =
+                                    _currentRiddleAnswer ?? '';
                               });
                             },
                           ),
@@ -3765,12 +4361,14 @@ The JSON object must have exactly these keys:
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: _riddleCorrect 
-                              ? theme.successPrimary.withOpacity(0.15) 
+                          color: _riddleCorrect
+                              ? theme.successPrimary.withOpacity(0.15)
                               : theme.errorPrimary.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: _riddleCorrect ? theme.successPrimary : theme.errorPrimary.withOpacity(0.4),
+                            color: _riddleCorrect
+                                ? theme.successPrimary
+                                : theme.errorPrimary.withOpacity(0.4),
                           ),
                         ),
                         child: Column(
@@ -3779,16 +4377,24 @@ The JSON object must have exactly these keys:
                             Row(
                               children: [
                                 Icon(
-                                  _riddleCorrect ? Icons.check_circle : Icons.info_outline,
-                                  color: _riddleCorrect ? theme.successPrimary : theme.errorPrimary,
+                                  _riddleCorrect
+                                      ? Icons.check_circle
+                                      : Icons.info_outline,
+                                  color: _riddleCorrect
+                                      ? theme.successPrimary
+                                      : theme.errorPrimary,
                                   size: 20,
                                 ),
                                 8.horizontalSpace,
                                 PrimaryText(
-                                  text: _riddleCorrect ? 'Correct!' : 'Answer Revealed',
+                                  text: _riddleCorrect
+                                      ? 'Correct!'
+                                      : 'Answer Revealed',
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
-                                  color: _riddleCorrect ? theme.successPrimary : theme.errorPrimary,
+                                  color: _riddleCorrect
+                                      ? theme.successPrimary
+                                      : theme.errorPrimary,
                                 ),
                               ],
                             ),
@@ -3836,7 +4442,9 @@ The JSON object must have exactly these keys:
                         decoration: BoxDecoration(
                           color: theme.primaryBase.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: theme.primaryBase.withOpacity(0.4)),
+                          border: Border.all(
+                            color: theme.primaryBase.withOpacity(0.4),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3874,7 +4482,9 @@ The JSON object must have exactly these keys:
             ),
             24.verticalSpace,
             CustomButton(
-              label: _riddlesMode == 'riddle' ? 'Next Riddle ➡️' : 'Next Joke ➡️',
+              label: _riddlesMode == 'riddle'
+                  ? 'Next Riddle ➡️'
+                  : 'Next Joke ➡️',
               isOutline: true,
               onPressed: _checkRiddleOrJokeAccessAndGenerate,
             ),
@@ -3902,11 +4512,13 @@ The JSON object must have exactly these keys:
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
         color: isSelected ? Colors.black : theme.accentTxt,
       ),
-    ).rippleClick(() => setState(() {
-      _riddlesCategory = catKey;
-      _currentRiddleText = null;
-      _currentJokeSetup = null;
-    }));
+    ).rippleClick(
+      () => setState(() {
+        _riddlesCategory = catKey;
+        _currentRiddleText = null;
+        _currentJokeSetup = null;
+      }),
+    );
   }
 
   Widget _jokeRatingButton(String label, String ratingKey, AppTheme theme) {
@@ -3914,7 +4526,9 @@ The JSON object must have exactly these keys:
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: isSelected ? theme.primaryBase.withOpacity(0.2) : Colors.transparent,
+        color: isSelected
+            ? theme.primaryBase.withOpacity(0.2)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isSelected ? theme.primaryBase : Colors.white12,
@@ -3922,29 +4536,39 @@ The JSON object must have exactly these keys:
       ),
       child: SecondaryText(
         text: label,
-        color: isSelected ? theme.primaryBase : theme.accentTxt.withOpacity(0.7),
+        color: isSelected
+            ? theme.primaryBase
+            : theme.accentTxt.withOpacity(0.7),
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
     ).rippleClick(() {
       if (_jokeRating != null) return;
       setState(() => _jokeRating = ratingKey);
       context.showInAppNotification(
-        ratingKey == 'funny' ? 'Glad you liked it! 😄' : 'Thanks for the feedback! We\'ll try harder.',
+        ratingKey == 'funny'
+            ? 'Glad you liked it! 😄'
+            : 'Thanks for the feedback! We\'ll try harder.',
         type: InAppNotificationType.success,
       );
     });
   }
 
-  List<Map<String, dynamic>> _getFallbackQuestions(String scopeType, String scopeValue, int count) {
+  List<Map<String, dynamic>> _getFallbackQuestions(
+    String scopeType,
+    String scopeValue,
+    int count,
+  ) {
     List<Map<String, dynamic>> basePool = [];
     switch (scopeType) {
       case 'tech':
         basePool = [
           {
-            "question": "Which programming language is known for its safety and concurrency features, often used in systems programming?",
+            "question":
+                "Which programming language is known for its safety and concurrency features, often used in systems programming?",
             "options": ["Python", "JavaScript", "Rust", "PHP"],
             "answer": 2,
-            "explanation": "Rust is designed for performance and safety, especially safe concurrency."
+            "explanation":
+                "Rust is designed for performance and safety, especially safe concurrency.",
           },
           {
             "question": "What does HTTP stand for?",
@@ -3952,28 +4576,39 @@ The JSON object must have exactly these keys:
               "Hyper Text Transfer Protocol",
               "High Transfer Text Protocol",
               "Hyperlink Text Technology Protocol",
-              "Home Tool Transfer Protocol"
+              "Home Tool Transfer Protocol",
             ],
             "answer": 0,
-            "explanation": "HTTP stands for Hyper Text Transfer Protocol."
+            "explanation": "HTTP stands for Hyper Text Transfer Protocol.",
           },
           {
-            "question": "In Flutter, which widget is the root of the widget tree for most applications?",
+            "question":
+                "In Flutter, which widget is the root of the widget tree for most applications?",
             "options": ["Row", "Container", "MaterialApp", "Column"],
             "answer": 2,
-            "explanation": "MaterialApp wraps the app to provide routing, theme, and material design structures."
+            "explanation":
+                "MaterialApp wraps the app to provide routing, theme, and material design structures.",
           },
           {
-            "question": "What is the primary role of a version control system like Git?",
-            "options": ["Compile code", "Track file changes over time", "Deploy apps to server", "Manage database queries"],
+            "question":
+                "What is the primary role of a version control system like Git?",
+            "options": [
+              "Compile code",
+              "Track file changes over time",
+              "Deploy apps to server",
+              "Manage database queries",
+            ],
             "answer": 1,
-            "explanation": "Git tracks changes in source code during software development."
+            "explanation":
+                "Git tracks changes in source code during software development.",
           },
           {
-            "question": "Which data structure uses LIFO (Last In, First Out) ordering?",
+            "question":
+                "Which data structure uses LIFO (Last In, First Out) ordering?",
             "options": ["Queue", "Stack", "Array", "Linked List"],
             "answer": 1,
-            "explanation": "A Stack operates on a Last In, First Out (LIFO) basis."
+            "explanation":
+                "A Stack operates on a Last In, First Out (LIFO) basis.",
           },
         ];
         break;
@@ -3983,31 +4618,47 @@ The JSON object must have exactly these keys:
             "question": "What is the chemical symbol for gold?",
             "options": ["Ag", "Au", "Fe", "Pb"],
             "answer": 1,
-            "explanation": "Au is the symbol for gold, derived from the Latin word aurum."
+            "explanation":
+                "Au is the symbol for gold, derived from the Latin word aurum.",
           },
           {
             "question": "Which planet is known as the Red Planet?",
             "options": ["Venus", "Mars", "Jupiter", "Saturn"],
             "answer": 1,
-            "explanation": "Mars is called the Red Planet because of iron oxide (rust) on its surface."
+            "explanation":
+                "Mars is called the Red Planet because of iron oxide (rust) on its surface.",
           },
           {
             "question": "What is the speed of light in a vacuum approximately?",
-            "options": ["300,000 km/s", "150,000 km/s", "1,000,000 km/s", "30,000 km/s"],
+            "options": [
+              "300,000 km/s",
+              "150,000 km/s",
+              "1,000,000 km/s",
+              "30,000 km/s",
+            ],
             "answer": 0,
-            "explanation": "Light travels at approximately 300,000 kilometers per second in a vacuum."
+            "explanation":
+                "Light travels at approximately 300,000 kilometers per second in a vacuum.",
           },
           {
             "question": "Which particle has a negative electric charge?",
             "options": ["Proton", "Neutron", "Electron", "Photon"],
             "answer": 2,
-            "explanation": "Electrons carry a negative fundamental electric charge."
+            "explanation":
+                "Electrons carry a negative fundamental electric charge.",
           },
           {
-            "question": "What process do plants use to convert sunlight into food energy?",
-            "options": ["Respiration", "Photosynthesis", "Fermentation", "Transpiration"],
+            "question":
+                "What process do plants use to convert sunlight into food energy?",
+            "options": [
+              "Respiration",
+              "Photosynthesis",
+              "Fermentation",
+              "Transpiration",
+            ],
             "answer": 1,
-            "explanation": "Photosynthesis converts light energy into chemical energy in plants."
+            "explanation":
+                "Photosynthesis converts light energy into chemical energy in plants.",
           },
         ];
         break;
@@ -4015,101 +4666,178 @@ The JSON object must have exactly these keys:
         basePool = [
           {
             "question": "Who wrote the play 'Romeo and Juliet'?",
-            "options": ["Charles Dickens", "William Shakespeare", "Jane Austen", "Mark Twain"],
+            "options": [
+              "Charles Dickens",
+              "William Shakespeare",
+              "Jane Austen",
+              "Mark Twain",
+            ],
             "answer": 1,
-            "explanation": "William Shakespeare wrote the tragedy Romeo and Juliet early in his career."
+            "explanation":
+                "William Shakespeare wrote the tragedy Romeo and Juliet early in his career.",
           },
           {
             "question": "Which of the following is a synonym for 'ephemeral'?",
             "options": ["Eternal", "Fleeting", "Substantial", "Constant"],
             "answer": 1,
-            "explanation": "Ephemeral means lasting for a very short time; fleeting."
+            "explanation":
+                "Ephemeral means lasting for a very short time; fleeting.",
           },
           {
-            "question": "What literary device involves attributing human characteristics to non-human things?",
-            "options": ["Metaphor", "Simile", "Personification", "Alliteration"],
+            "question":
+                "What literary device involves attributing human characteristics to non-human things?",
+            "options": [
+              "Metaphor",
+              "Simile",
+              "Personification",
+              "Alliteration",
+            ],
             "answer": 2,
-            "explanation": "Personification assigns human traits and emotions to non-human entities."
+            "explanation":
+                "Personification assigns human traits and emotions to non-human entities.",
           },
           {
-            "question": "Identify the adjective in the sentence: 'The courageous knight defeated the dragon.'",
+            "question":
+                "Identify the adjective in the sentence: 'The courageous knight defeated the dragon.'",
             "options": ["courageous", "knight", "defeated", "dragon"],
             "answer": 0,
-            "explanation": "'Courageous' describes the noun 'knight'."
+            "explanation": "'Courageous' describes the noun 'knight'.",
           },
           {
             "question": "Who wrote the epic poem 'Paradise Lost'?",
-            "options": ["John Milton", "Geoffrey Chaucer", "Lord Byron", "T.S. Eliot"],
+            "options": [
+              "John Milton",
+              "Geoffrey Chaucer",
+              "Lord Byron",
+              "T.S. Eliot",
+            ],
             "answer": 0,
-            "explanation": "John Milton published Paradise Lost in 1667."
+            "explanation": "John Milton published Paradise Lost in 1667.",
           },
         ];
         break;
       case 'economics':
         basePool = [
           {
-            "question": "What is the term for a general increase in prices and fall in the purchasing value of money?",
+            "question":
+                "What is the term for a general increase in prices and fall in the purchasing value of money?",
             "options": ["Deflation", "Stagnation", "Inflation", "Recession"],
             "answer": 2,
-            "explanation": "Inflation is a general rise in price levels over time."
+            "explanation":
+                "Inflation is a general rise in price levels over time.",
           },
           {
-            "question": "Which principle states that as price increases, quantity supplied increases?",
-            "options": ["Law of Demand", "Law of Supply", "Law of Diminishing Utility", "Fiscal Balance"],
+            "question":
+                "Which principle states that as price increases, quantity supplied increases?",
+            "options": [
+              "Law of Demand",
+              "Law of Supply",
+              "Law of Diminishing Utility",
+              "Fiscal Balance",
+            ],
             "answer": 1,
-            "explanation": "The Law of Supply states that higher prices encourage suppliers to produce more."
+            "explanation":
+                "The Law of Supply states that higher prices encourage suppliers to produce more.",
           },
           {
-            "question": "What term describes a market structure dominated by a single seller?",
-            "options": ["Oligopoly", "Monopoly", "Monopsony", "Perfect Competition"],
+            "question":
+                "What term describes a market structure dominated by a single seller?",
+            "options": [
+              "Oligopoly",
+              "Monopoly",
+              "Monopsony",
+              "Perfect Competition",
+            ],
             "answer": 1,
-            "explanation": "A monopoly exists when a single seller controls the supply of a commodity."
+            "explanation":
+                "A monopoly exists when a single seller controls the supply of a commodity.",
           },
           {
             "question": "What does GDP stand for?",
-            "options": ["Gross Domestic Product", "General Development Process", "Global Debt Ratio", "Government Direct Purchase"],
+            "options": [
+              "Gross Domestic Product",
+              "General Development Process",
+              "Global Debt Ratio",
+              "Government Direct Purchase",
+            ],
             "answer": 0,
-            "explanation": "GDP stands for Gross Domestic Product."
+            "explanation": "GDP stands for Gross Domestic Product.",
           },
           {
-            "question": "Which institution regulates national monetary policy and money supply in many countries?",
-            "options": ["Stock Exchange", "Central Bank", "Commercial Bank", "Treasury Department"],
+            "question":
+                "Which institution regulates national monetary policy and money supply in many countries?",
+            "options": [
+              "Stock Exchange",
+              "Central Bank",
+              "Commercial Bank",
+              "Treasury Department",
+            ],
             "answer": 1,
-            "explanation": "Central Banks oversee national monetary policy and money supply."
+            "explanation":
+                "Central Banks oversee national monetary policy and money supply.",
           },
         ];
         break;
       case 'mindfulness':
         basePool = [
           {
-            "question": "Which of the following is a key component of mindfulness practice?",
-            "options": ["Dwelling on the past", "Worrying about the future", "Non-judgmental present moment awareness", "Suppressing all thoughts"],
+            "question":
+                "Which of the following is a key component of mindfulness practice?",
+            "options": [
+              "Dwelling on the past",
+              "Worrying about the future",
+              "Non-judgmental present moment awareness",
+              "Suppressing all thoughts",
+            ],
             "answer": 2,
-            "explanation": "Mindfulness involves paying attention to the present moment without judgment."
+            "explanation":
+                "Mindfulness involves paying attention to the present moment without judgment.",
           },
           {
-            "question": "What is emotional intelligence primarily concerned with?",
-            "options": ["IQ scores", "Recognizing and managing emotions", "Memory retention", "Physical strength"],
+            "question":
+                "What is emotional intelligence primarily concerned with?",
+            "options": [
+              "IQ scores",
+              "Recognizing and managing emotions",
+              "Memory retention",
+              "Physical strength",
+            ],
             "answer": 1,
-            "explanation": "Emotional intelligence is the ability to perceive, understand, and manage emotions."
+            "explanation":
+                "Emotional intelligence is the ability to perceive, understand, and manage emotions.",
           },
           {
-            "question": "Which technique helps calm the nervous system during stress?",
-            "options": ["Deep diaphragmatic breathing", "Rapid shallow breathing", "Avoiding rest", "Consuming caffeine"],
+            "question":
+                "Which technique helps calm the nervous system during stress?",
+            "options": [
+              "Deep diaphragmatic breathing",
+              "Rapid shallow breathing",
+              "Avoiding rest",
+              "Consuming caffeine",
+            ],
             "answer": 0,
-            "explanation": "Deep breathing activates the parasympathetic nervous system to promote relaxation."
+            "explanation":
+                "Deep breathing activates the parasympathetic nervous system to promote relaxation.",
           },
           {
-            "question": "What is the practice of expressing appreciation for good things in life called?",
+            "question":
+                "What is the practice of expressing appreciation for good things in life called?",
             "options": ["Gratitude", "Resentment", "Perfectionism", "Stoicism"],
             "answer": 0,
-            "explanation": "Gratitude involves recognizing and feeling thankful for positive aspects of life."
+            "explanation":
+                "Gratitude involves recognizing and feeling thankful for positive aspects of life.",
           },
           {
             "question": "How does growth mindset view challenges and failures?",
-            "options": ["As proof of inadequacy", "As opportunities to learn and grow", "As reasons to quit", "As permanent defects"],
+            "options": [
+              "As proof of inadequacy",
+              "As opportunities to learn and grow",
+              "As reasons to quit",
+              "As permanent defects",
+            ],
             "answer": 1,
-            "explanation": "A growth mindset sees challenges as pathways to developing skill and resilience."
+            "explanation":
+                "A growth mindset sees challenges as pathways to developing skill and resilience.",
           },
         ];
         break;
@@ -4117,34 +4845,68 @@ The JSON object must have exactly these keys:
         final topic = scopeValue.isNotEmpty ? scopeValue : 'General Knowledge';
         basePool = [
           {
-            "question": "When studying '$topic', what is an effective foundational strategy?",
-            "options": ["Build core concepts step-by-step", "Skip fundamental principles", "Memorize without understanding", "Avoid practice exercises"],
+            "question":
+                "When studying '$topic', what is an effective foundational strategy?",
+            "options": [
+              "Build core concepts step-by-step",
+              "Skip fundamental principles",
+              "Memorize without understanding",
+              "Avoid practice exercises",
+            ],
             "answer": 0,
-            "explanation": "Building core concepts step-by-step establishes a solid understanding of $topic."
+            "explanation":
+                "Building core concepts step-by-step establishes a solid understanding of $topic.",
           },
           {
-            "question": "Which method best reinforces long-term retention of concepts in '$topic'?",
-            "options": ["Active recall and spaced repetition", "Passive re-reading once", "Cramming overnight", "Skimming table of contents"],
+            "question":
+                "Which method best reinforces long-term retention of concepts in '$topic'?",
+            "options": [
+              "Active recall and spaced repetition",
+              "Passive re-reading once",
+              "Cramming overnight",
+              "Skimming table of contents",
+            ],
             "answer": 0,
-            "explanation": "Active recall combined with spaced repetition boosts long-term memory for $topic."
+            "explanation":
+                "Active recall combined with spaced repetition boosts long-term memory for $topic.",
           },
           {
             "question": "How can one deepen mastery in key areas of '$topic'?",
-            "options": ["Teach or explain the topic to others", "Never ask questions", "Ignore feedback", "Rely solely on intuition"],
+            "options": [
+              "Teach or explain the topic to others",
+              "Never ask questions",
+              "Ignore feedback",
+              "Rely solely on intuition",
+            ],
             "answer": 0,
-            "explanation": "Explaining concepts to others identifies knowledge gaps and solidifies mastery in $topic."
+            "explanation":
+                "Explaining concepts to others identifies knowledge gaps and solidifies mastery in $topic.",
           },
           {
-            "question": "What is an effective approach to tackling complex problems in '$topic'?",
-            "options": ["Break the problem down into smaller parts", "Guess randomly", "Abandon difficult parts", "Rush without analyzing"],
+            "question":
+                "What is an effective approach to tackling complex problems in '$topic'?",
+            "options": [
+              "Break the problem down into smaller parts",
+              "Guess randomly",
+              "Abandon difficult parts",
+              "Rush without analyzing",
+            ],
             "answer": 0,
-            "explanation": "Decomposing complex problems into smaller manageable steps leads to clearer solutions."
+            "explanation":
+                "Decomposing complex problems into smaller manageable steps leads to clearer solutions.",
           },
           {
-            "question": "Why is regular self-assessment valuable when learning '$topic'?",
-            "options": ["It highlights strengths and areas for improvement", "It proves you know everything", "It replaces study time", "It prevents critical thinking"],
+            "question":
+                "Why is regular self-assessment valuable when learning '$topic'?",
+            "options": [
+              "It highlights strengths and areas for improvement",
+              "It proves you know everything",
+              "It replaces study time",
+              "It prevents critical thinking",
+            ],
             "answer": 0,
-            "explanation": "Self-assessment helps track progress and targets weak spots in $topic."
+            "explanation":
+                "Self-assessment helps track progress and targets weak spots in $topic.",
           },
         ];
         break;
@@ -4155,31 +4917,41 @@ The JSON object must have exactly these keys:
             "question": "Who built the ark as commanded by God?",
             "options": ["Moses", "Abraham", "Noah", "David"],
             "answer": 2,
-            "explanation": "Genesis 6:14 - Noah built the ark to save his family and animals from the flood."
+            "explanation":
+                "Genesis 6:14 - Noah built the ark to save his family and animals from the flood.",
           },
           {
             "question": "What is the first book of the Bible?",
             "options": ["Exodus", "Genesis", "Matthew", "John"],
             "answer": 1,
-            "explanation": "Genesis 1:1 - Genesis is the opening book of the Bible, detailing creation."
+            "explanation":
+                "Genesis 1:1 - Genesis is the opening book of the Bible, detailing creation.",
           },
           {
             "question": "How many disciples did Jesus choose?",
             "options": ["10", "12", "7", "40"],
             "answer": 1,
-            "explanation": "Matthew 10:1-4 - Jesus chose 12 Apostles to follow him and spread his gospel."
+            "explanation":
+                "Matthew 10:1-4 - Jesus chose 12 Apostles to follow him and spread his gospel.",
           },
           {
             "question": "Where was Jesus born according to scripture?",
             "options": ["Nazareth", "Jerusalem", "Bethlehem", "Capernaum"],
             "answer": 2,
-            "explanation": "Micah 5:2 / Matthew 2:1 - Jesus was born in Bethlehem as prophesied."
+            "explanation":
+                "Micah 5:2 / Matthew 2:1 - Jesus was born in Bethlehem as prophesied.",
           },
           {
             "question": "Which commandment comes with a promise of long life?",
-            "options": ["Honor your father and mother", "You shall not steal", "Remember the Sabbath day", "You shall not murder"],
+            "options": [
+              "Honor your father and mother",
+              "You shall not steal",
+              "Remember the Sabbath day",
+              "You shall not murder",
+            ],
             "answer": 0,
-            "explanation": "Ephesians 6:2-3 / Exodus 20:12 - Honor your father and mother is the first commandment with a promise."
+            "explanation":
+                "Ephesians 6:2-3 / Exodus 20:12 - Honor your father and mother is the first commandment with a promise.",
           },
         ];
         break;

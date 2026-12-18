@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mindpilot/export.dart';
 
 class AdService {
@@ -7,18 +9,21 @@ class AdService {
   RewardedAd? _rewardedAd;
   bool _isRewardedAdLoading = false;
   int _loadAttempts = 0;
+  Completer<bool>? _loadCompleter;
+  bool _rewardEarnedInCurrentAd = false;
+  VoidCallback? _onCurrentAdDismissedWithoutReward;
 
   // Automatically toggles between Google Test Ad Units (development) and your Production Ad Units (release)
   String get rewardedAdUnitId {
     if (kDebugMode) {
-      // 🧪 Google's Official Test Ad Unit IDs (Safe for Emulator, Simulator, and Local debug testing)
+      // Google's Official Test Ad Unit IDs (Safe for Emulator, Simulator, and Local debug testing)
       if (defaultTargetPlatform == TargetPlatform.android) {
         return 'ca-app-pub-3940256099942544/5224354917';
       } else if (defaultTargetPlatform == TargetPlatform.iOS) {
         return 'ca-app-pub-3940256099942544/1712485313';
       }
     } else {
-      // 💰 Your Production Ad Unit IDs (Active when compiled for App Store / Play Store release)
+      // Production Ad Unit IDs (Active when compiled for App Store / Play Store release)
       if (defaultTargetPlatform == TargetPlatform.android) {
         return 'ca-app-pub-3958979158113241/3815633259';
       } else if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -30,25 +35,34 @@ class AdService {
 
   Future<void> initialize() async {
     try {
-      await MobileAds.instance.initialize();
-      
-      // Register test device IDs in code so production code serves safe test ads on your development devices
-      RequestConfiguration configuration = RequestConfiguration(
+      // Configure test device IDs before initializing MobileAds
+      final RequestConfiguration configuration = RequestConfiguration(
         testDeviceIds: [
           "CF555EA552E95B2EE4ADF55493C74ED4", // Android Test Device ID
           "d6ed4fee-ed4a-42d7-951e-10ca1ad1abe1", // iOS Test Device ID
         ],
       );
       await MobileAds.instance.updateRequestConfiguration(configuration);
+      await MobileAds.instance.initialize();
+
+      // Preload the first rewarded ad so it is ready when the user taps Watch Ad
+      loadRewardedAd();
     } catch (e) {
       safePrint('AdService: Failed to initialize MobileAds: $e');
     }
   }
 
-  void loadRewardedAd() {
-    if (_isRewardedAdLoading || _rewardedAd != null) return;
+  Future<bool> loadRewardedAd() async {
+    if (_rewardedAd != null) return true;
+    if (_isRewardedAdLoading && _loadCompleter != null) {
+      return _loadCompleter!.future;
+    }
+
     _isRewardedAdLoading = true;
-    safePrint('AdService: Starting to load RewardedAd (Attempt #${_loadAttempts + 1})...');
+    _loadCompleter = Completer<bool>();
+    safePrint(
+      'AdService: Starting to load RewardedAd (Attempt #${_loadAttempts + 1})...',
+    );
 
     RewardedAd.load(
       adUnitId: rewardedAdUnitId,
@@ -58,15 +72,21 @@ class AdService {
           safePrint('AdService: RewardedAd loaded successfully');
           _rewardedAd = ad;
           _isRewardedAdLoading = false;
-          _loadAttempts = 0; // Reset load attempts on success
+          _loadAttempts = 0;
           _setupAdCallbacks(ad);
+          if (_loadCompleter != null && !_loadCompleter!.isCompleted) {
+            _loadCompleter!.complete(true);
+          }
         },
         onAdFailedToLoad: (error) {
           safePrint('AdService: RewardedAd failed to load: $error');
           _rewardedAd = null;
           _isRewardedAdLoading = false;
           _loadAttempts++;
-          
+          if (_loadCompleter != null && !_loadCompleter!.isCompleted) {
+            _loadCompleter!.complete(false);
+          }
+
           if (_loadAttempts < 6) {
             final delaySeconds = _loadAttempts * 5;
             safePrint('AdService: Retrying ad load in $delaySeconds seconds...');
@@ -77,6 +97,8 @@ class AdService {
         },
       ),
     );
+
+    return _loadCompleter!.future;
   }
 
   void _setupAdCallbacks(RewardedAd ad) {
@@ -85,13 +107,21 @@ class AdService {
         safePrint('AdService: Ad dismissed by user');
         ad.dispose();
         _rewardedAd = null;
-        loadRewardedAd(); // Load next ad proactively
+        if (!_rewardEarnedInCurrentAd) {
+          _onCurrentAdDismissedWithoutReward?.call();
+        }
+        _onCurrentAdDismissedWithoutReward = null;
+        _rewardEarnedInCurrentAd = false;
+        loadRewardedAd(); // Preload next ad
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
         safePrint('AdService: Ad failed to show: $error');
         ad.dispose();
         _rewardedAd = null;
-        loadRewardedAd(); // Load next ad proactively
+        _onCurrentAdDismissedWithoutReward?.call();
+        _onCurrentAdDismissedWithoutReward = null;
+        _rewardEarnedInCurrentAd = false;
+        loadRewardedAd(); // Preload next ad
       },
     );
   }
@@ -99,31 +129,40 @@ class AdService {
   Future<void> showRewardedAd({
     required OnUserEarnedRewardCallback onUserEarnedReward,
     required VoidCallback onAdFailedToShow,
+    VoidCallback? onAdDismissedWithoutReward,
   }) async {
+    // If not preloaded yet, try loading on-demand with a timeout
     if (_rewardedAd == null) {
-      safePrint('AdService: Rewarded ad not ready, trying to load...');
-      if (kDebugMode) {
-        safePrint('AdService: [Debug Mode] Ad not loaded. Simulating successful ad reward callback...');
-        // Brief delay to simulate ad loading/dismissing experience
-        await Future.delayed(const Duration(milliseconds: 800));
-        onUserEarnedReward(null as dynamic, null as dynamic);
+      safePrint('AdService: Rewarded ad not ready, loading on-demand...');
+      final loaded = await loadRewardedAd().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => false,
+      );
+      if (!loaded || _rewardedAd == null) {
+        safePrint('AdService: On-demand ad load failed or timed out.');
+        onAdFailedToShow();
         return;
       }
-      onAdFailedToShow();
-      loadRewardedAd();
-      return;
     }
 
     try {
-      await _rewardedAd!.show(onUserEarnedReward: onUserEarnedReward);
+      _rewardEarnedInCurrentAd = false;
+      _onCurrentAdDismissedWithoutReward = onAdDismissedWithoutReward;
+      final adToShow = _rewardedAd!;
+      _rewardedAd = null;
+
+      await adToShow.show(
+        onUserEarnedReward: (ad, reward) {
+          _rewardEarnedInCurrentAd = true;
+          onUserEarnedReward(ad, reward);
+        },
+      );
     } catch (e) {
       safePrint('AdService: Error during showing: $e');
-      if (kDebugMode) {
-        safePrint('AdService: [Debug Mode] Show error: $e. Simulating successful ad reward callback...');
-        onUserEarnedReward(null as dynamic, null as dynamic);
-        return;
-      }
+      _onCurrentAdDismissedWithoutReward = null;
+      _rewardEarnedInCurrentAd = false;
       onAdFailedToShow();
+      loadRewardedAd();
     }
   }
 }
