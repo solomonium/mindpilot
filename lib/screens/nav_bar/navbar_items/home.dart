@@ -1,5 +1,6 @@
 import 'package:mindpilot/export.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:mindpilot/agentic/ui/prayer_partner_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -94,14 +95,48 @@ class _HomeScreenState extends State<HomeScreen> {
       await _welcomeTts.stop();
       await _welcomeTts.setLanguage("en-US");
       await _welcomeTts.setSpeechRate(0.5);
+
+      _welcomeTts.setCompletionHandler(() async {
+        _welcomeTts.setCompletionHandler(() {});
+        await _maybeOfferDailyPrayer(name);
+      });
+
       await _welcomeTts.speak("$greeting, $firstName. $welcomeBackText");
     } catch (e) {
       safePrint("TTS Welcome Error: $e");
     }
   }
 
+  Future<void> _maybeOfferDailyPrayer(String name) async {
+    if (!mounted) return;
+    final shouldShow = await SharedPrefs.shouldShowDailyPrayerPrompt();
+    if (!shouldShow || !mounted) return;
+
+    await SharedPrefs.markDailyPrayerPromptShown();
+    if (!mounted) return;
+
+    await PrayerPartnerSheet.show(
+      context,
+      userName: name,
+      calendarSummary: _buildCalendarSummaryForPrayer(),
+      speakPromptOnOpen: true,
+    );
+  }
+
+  String? _buildCalendarSummaryForPrayer() {
+    if (_calendarEvents.isEmpty) return null;
+    final titles = _calendarEvents
+        .take(3)
+        .map((e) => e.title)
+        .where((s) => s.trim().isNotEmpty)
+        .toList();
+    if (titles.isEmpty) return null;
+    return 'Upcoming today: ${titles.join(', ')}';
+  }
+
   @override
   void dispose() {
+    _welcomeTts.setCompletionHandler(() {});
     _welcomeTts.stop();
     super.dispose();
   }
@@ -359,9 +394,33 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ],
                         ),
-                        Consumer<NotificationProvider>(
-                          builder: (context, notifStore, _) {
-                            return Stack(
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: theme.primaryBase.withValues(alpha: 0.16),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.volunteer_activism_outlined,
+                                size: 22,
+                                color: theme.primaryBase,
+                              ),
+                            ).rippleClick(() {
+                              _welcomeTts.stop();
+                              PrayerPartnerSheet.show(
+                                context,
+                                userName: displayNameToUse,
+                                calendarSummary:
+                                    _buildCalendarSummaryForPrayer(),
+                                speakPromptOnOpen: true,
+                              );
+                            }),
+                            10.horizontalSpace,
+                            Consumer<NotificationProvider>(
+                              builder: (context, notifStore, _) {
+                                return Stack(
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(10),
@@ -411,6 +470,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             );
                           },
+                        ),
+                          ],
                         ),
                       ],
                     ),

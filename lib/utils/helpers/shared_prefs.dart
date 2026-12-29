@@ -80,4 +80,31 @@ class SharedPrefs {
 
   static Future<bool> remove(String key) async =>
       (await _getInstance()).remove(key);
+
+  static const String _prayerPartnerEnabledKey = 'PRAYER_PARTNER_ENABLED';
+  static const String _lastPrayerPromptDateKey = 'LAST_PRAYER_PROMPT_DATE';
+
+  static Future<bool> getPrayerPartnerEnabled() async =>
+      (await getBool(_prayerPartnerEnabledKey)) ?? true;
+
+  static Future<bool> setPrayerPartnerEnabled(bool enabled) async =>
+      setBool(_prayerPartnerEnabledKey, enabled);
+
+  static String _todayDateKey() {
+    final now = DateTime.now();
+    final month = now.month.toString().padLeft(2, '0');
+    final day = now.day.toString().padLeft(2, '0');
+    return '${now.year}-$month-$day';
+  }
+
+  static Future<bool> shouldShowDailyPrayerPrompt() async {
+    final enabled = await getPrayerPartnerEnabled();
+    if (!enabled) return false;
+    final lastDate = await getString(_lastPrayerPromptDateKey);
+    return lastDate != _todayDateKey();
+  }
+
+  static Future<void> markDailyPrayerPromptShown() async {
+    await setString(_lastPrayerPromptDateKey, _todayDateKey());
+  }
 }

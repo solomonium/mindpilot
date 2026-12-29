@@ -9,10 +9,20 @@ class AppPreferencesScreen extends StatefulWidget {
 }
 
 class _AppPreferencesScreenState extends State<AppPreferencesScreen> {
+  bool _prayerPartnerEnabled = true;
+
   @override
   void initState() {
     super.initState();
     _checkNotificationPermission();
+    _loadPrayerPartnerPref();
+  }
+
+  Future<void> _loadPrayerPartnerPref() async {
+    final enabled = await SharedPrefs.getPrayerPartnerEnabled();
+    if (mounted) {
+      setState(() => _prayerPartnerEnabled = enabled);
+    }
   }
 
   Future<void> _checkNotificationPermission() async {
@@ -145,6 +155,15 @@ class _AppPreferencesScreenState extends State<AppPreferencesScreen> {
                   },
                 ),
                 _switchTile(context, R.S.emailNotifications, false, (v) {}),
+                _switchTile(
+                  context,
+                  'Daily Prayer Partner',
+                  _prayerPartnerEnabled,
+                  (v) async {
+                    setState(() => _prayerPartnerEnabled = v);
+                    await SharedPrefs.setPrayerPartnerEnabled(v);
+                  },
+                ),
                 24.verticalSpace,
                 PrimaryText(
                   text: 'Daily Insight Frequency',
