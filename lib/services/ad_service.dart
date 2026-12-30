@@ -33,6 +33,27 @@ class AdService {
     throw UnsupportedError("Unsupported platform for AdMob");
   }
 
+  /// Banner Ad Unit ID (Google test IDs in debug; reads production IDs from `.env` in release).
+  String? get bannerAdUnitId {
+    if (kDebugMode) {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        return 'ca-app-pub-3940256099942544/6300978111';
+      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+        return 'ca-app-pub-3940256099942544/2934735716';
+      }
+      return null;
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final id = (dotenv.env['ADMOB_BANNER_ANDROID'] ?? '').trim();
+      return id.isNotEmpty ? id : null;
+    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+      final id = (dotenv.env['ADMOB_BANNER_IOS'] ?? '').trim();
+      return id.isNotEmpty ? id : null;
+    }
+    return null;
+  }
+
   Future<void> initialize() async {
     try {
       // Configure test device IDs before initializing MobileAds

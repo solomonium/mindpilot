@@ -3,7 +3,7 @@ description: "A new Flutter project."
 
 publish_to: "none"
 
-version: 1.0.24+37
+version: 1.0.25+40
 
 environment:
   sdk: ^3.10.1
@@ -79,7 +79,7 @@ flutter_launcher_icons:
 
 flutter:
   config:
-    enable-swift-package-manager: false
+    enable-swift-package-manager: true
   uses-material-design: true
 
   assets:

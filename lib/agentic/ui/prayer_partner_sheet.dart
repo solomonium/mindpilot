@@ -75,13 +75,66 @@ class _PrayerPartnerSheetState extends State<PrayerPartnerSheet> {
     if (widget.autoStartImmediately) {
       _stage = _PrayerStage.generating;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _startPrayer(includeGreeting: true);
+        _startAlarmPrayerSequence();
       });
     } else if (widget.speakPromptOnOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _speakOfferPrompt();
       });
     }
+  }
+
+  /// Speaks the time-of-day greeting + "It's time for morning/night prayer." immediately
+  /// while generating a fresh AI prayer in parallel, then reads the prayer right away.
+  Future<void> _startAlarmPrayerSequence() async {
+    if (_isListening) {
+      await _speech.stop();
+    }
+
+    final firstName = widget.userName.trim().isEmpty
+        ? 'Friend'
+        : widget.userName.trim().split(' ').first;
+    final isMorning = widget.alarmPeriod == 'morning' ||
+        (widget.alarmPeriod == null && DateTime.now().hour < 12);
+    final greeting = isMorning ? 'Good morning' : 'Good evening';
+    final announcement = isMorning
+        ? "$greeting, $firstName. It's time for morning prayer."
+        : "$greeting, $firstName. It's time for night prayer.";
+
+    // Start generating the fresh prayer immediately in the background
+    final prayerFuture = PrayerPartnerService().generatePrayer(
+      userName: widget.userName,
+      calendarSummary: widget.calendarSummary,
+      includeGreeting: false,
+      periodOverride: widget.alarmPeriod,
+      context: mounted ? context : null,
+    );
+
+    // Immediately speak the greeting & prayer announcement
+    try {
+      await _tts.stop();
+      await _tts.setLanguage('en-US');
+      await _tts.setSpeechRate(0.47);
+      await _tts.setPitch(0.98);
+      await _tts.awaitSpeakCompletion(true);
+      if (mounted) setState(() => _isSpeaking = true);
+      await _tts.speak(announcement);
+    } catch (e) {
+      safePrint('Prayer alarm announcement TTS error: $e');
+    } finally {
+      if (mounted) setState(() => _isSpeaking = false);
+    }
+
+    final generated = await prayerFuture;
+    if (!mounted) return;
+
+    setState(() {
+      _prayerText = generated;
+      _stage = _PrayerStage.praying;
+      _savedToJournal = false;
+    });
+
+    await _speakPrayer(generated);
   }
 
   void _setupTts() {

@@ -767,14 +767,14 @@ class AppHelper {
   }
 
   static void watchAdForAction(
-    BuildContext context, {
+    BuildContext parentContext, {
     required String promptText,
     required VoidCallback onReward,
   }) {
-    AppTheme theme = context.read();
+    AppTheme theme = parentContext.read();
     showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+      context: parentContext,
+      builder: (alertContext) => AlertDialog(
         backgroundColor: theme.brandDark,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Row(
@@ -796,7 +796,7 @@ class AppHelper {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(alertContext),
             child: SecondaryText(
               text: 'Cancel',
               color: Colors.white38,
@@ -804,38 +804,50 @@ class AppHelper {
           ),
           TextButton(
             onPressed: () {
-              Navigator.pop(context);
+              Navigator.pop(alertContext);
+              BuildContext? spinnerContext;
+              bool spinnerClosed = false;
+
+              void dismissSpinner() {
+                if (spinnerClosed) return;
+                spinnerClosed = true;
+                if (spinnerContext != null && spinnerContext!.mounted) {
+                  Navigator.of(spinnerContext!).pop();
+                } else if (parentContext.mounted) {
+                  Navigator.of(parentContext, rootNavigator: true).maybePop();
+                }
+              }
+
               // Show progress spinner
               showDialog(
-                context: context,
+                context: parentContext,
                 barrierDismissible: false,
-                builder: (context) => const Center(
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFF59E0B)),
-                  ),
-                ),
+                builder: (dialogCtx) {
+                  spinnerContext = dialogCtx;
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFF59E0B)),
+                    ),
+                  );
+                },
               );
 
               AdService.instance.showRewardedAd(
                 onUserEarnedReward: (ad, reward) {
-                  if (context.mounted) {
-                    Navigator.pop(context); // Dismiss spinner
-                  }
+                  dismissSpinner();
                   onReward();
                 },
                 onAdFailedToShow: () {
-                  if (context.mounted) {
-                    Navigator.pop(context); // Dismiss spinner
-                    context.showInAppNotification(
+                  dismissSpinner();
+                  if (parentContext.mounted) {
+                    parentContext.showInAppNotification(
                       "Ad not ready yet. Please try again in a few seconds.",
                       type: InAppNotificationType.error,
                     );
                   }
                 },
                 onAdDismissedWithoutReward: () {
-                  if (context.mounted) {
-                    Navigator.pop(context); // Dismiss spinner
-                  }
+                  dismissSpinner();
                 },
               );
             },

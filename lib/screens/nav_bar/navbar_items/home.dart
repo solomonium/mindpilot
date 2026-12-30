@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
         } else if (emailPrefix.trim().isNotEmpty) {
           displayNameToUse = emailPrefix;
         }
-        if (!NotificationService().hasPendingPrayerPayload) {
+        if (!NotificationService().shouldSuppressWelcomeForPrayer) {
           _speakWelcome(displayNameToUse);
         }
       } catch (e) {
@@ -115,7 +115,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _maybeOfferDailyPrayer(String name) async {
-    if (!mounted || _prayerPromptTriggeredThisSession) return;
+    if (!mounted ||
+        _prayerPromptTriggeredThisSession ||
+        NotificationService().shouldSuppressWelcomeForPrayer) {
+      return;
+    }
     final shouldShow = await SharedPrefs.shouldShowDailyPrayerPrompt();
     if (!shouldShow || !mounted) return;
 
@@ -1334,6 +1338,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                   ),
+                  const AdBannerWidget(),
                   110.verticalSpace,
                 ],
               ),

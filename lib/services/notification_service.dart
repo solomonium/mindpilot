@@ -72,18 +72,40 @@ class NotificationService {
   Timer? _eveningPrayerTimer;
 
   String? _pendingPayload;
+  DateTime? _suppressWelcomeUntil;
 
   bool get hasPendingPrayerPayload =>
       _pendingPayload == 'prayer_alarm_morning' ||
       _pendingPayload == 'prayer_alarm_evening';
 
+  bool get shouldSuppressWelcomeForPrayer {
+    if (hasPendingPrayerPayload) return true;
+    final until = _suppressWelcomeUntil;
+    if (until != null && DateTime.now().isBefore(until)) {
+      return true;
+    }
+    return false;
+  }
+
+  void markPrayerAlarmLaunched() {
+    _suppressWelcomeUntil = DateTime.now().add(const Duration(seconds: 20));
+  }
+
   void setPendingPayload(String? payload) {
     _pendingPayload = payload;
+    if (payload == 'prayer_alarm_morning' ||
+        payload == 'prayer_alarm_evening') {
+      markPrayerAlarmLaunched();
+    }
   }
 
   String? consumePendingPayload() {
     final payload = _pendingPayload;
     _pendingPayload = null;
+    if (payload == 'prayer_alarm_morning' ||
+        payload == 'prayer_alarm_evening') {
+      markPrayerAlarmLaunched();
+    }
     return payload;
   }
 
@@ -664,6 +686,36 @@ class NotificationService {
     }
   }
 
+  void _openPrayerPartnerFromAlarm(String payload, {required int retriesLeft}) {
+    final navState = R.N.navKey.currentState;
+    final overlayContext = navState?.overlay?.context;
+    if (navState == null || overlayContext == null || !overlayContext.mounted) {
+      if (retriesLeft > 0) {
+        Future.delayed(const Duration(milliseconds: 350), () {
+          _openPrayerPartnerFromAlarm(payload, retriesLeft: retriesLeft - 1);
+        });
+      }
+      return;
+    }
+
+    try {
+      final auth = overlayContext.read<AppAuthProvider>();
+      final rawName = auth.displayName ?? auth.user?.displayName ?? 'Friend';
+      final firstName = rawName.trim().isEmpty
+          ? 'Friend'
+          : rawName.trim().split(' ').first;
+
+      PrayerPartnerSheet.show(
+        overlayContext,
+        userName: firstName,
+        autoStartImmediately: true,
+        alarmPeriod: payload == 'prayer_alarm_morning' ? 'morning' : 'evening',
+      );
+    } catch (e) {
+      safePrint('Failed to open PrayerPartnerSheet from alarm: $e');
+    }
+  }
+
   Future<void> stopAlarmSound() async {
     try {
       await _audioPlayer.stop();
@@ -680,24 +732,9 @@ class NotificationService {
     }
 
     if (payload == 'prayer_alarm_morning' || payload == 'prayer_alarm_evening') {
+      markPrayerAlarmLaunched();
       stopAlarmSound();
-      final context = R.N.navKey.currentContext;
-      if (context != null) {
-        final auth = context.read<AppAuthProvider>();
-        final rawName =
-            auth.displayName ?? auth.user?.displayName ?? 'Friend';
-        final firstName = rawName.trim().isEmpty
-            ? 'Friend'
-            : rawName.trim().split(' ').first;
-
-        PrayerPartnerSheet.show(
-          context,
-          userName: firstName,
-          autoStartImmediately: true,
-          alarmPeriod:
-              payload == 'prayer_alarm_morning' ? 'morning' : 'evening',
-        );
-      }
+      _openPrayerPartnerFromAlarm(payload, retriesLeft: 5);
       unawaited(schedulePrayerAlarms());
       return;
     }
