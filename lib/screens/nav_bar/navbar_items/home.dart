@@ -13,6 +13,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final FlutterTts _welcomeTts = FlutterTts();
   bool _isInsightExpanded = false;
   String? _lastAutoExpandedContent;
+  bool _prayerPromptTriggeredThisSession = false;
 
   // Google Calendar state
   List<CalendarEvent> _calendarEvents = [];
@@ -26,6 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       context.read<HomeProvider>().loadWeeklyStats();
       await NotificationService().scheduleMorningInsightReminder();
+      await NotificationService().schedulePrayerAlarms();
 
       await ConfigService().fetchRemoteConfig();
 
@@ -79,7 +81,9 @@ class _HomeScreenState extends State<HomeScreen> {
         } else if (emailPrefix.trim().isNotEmpty) {
           displayNameToUse = emailPrefix;
         }
-        _speakWelcome(displayNameToUse);
+        if (!NotificationService().hasPendingPrayerPayload) {
+          _speakWelcome(displayNameToUse);
+        }
       } catch (e) {
         safePrint("Welcome greeting setup error: $e");
       }
@@ -90,28 +94,32 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final greeting = TimeTeller.tellTimeOfTheDay();
       final firstName = name.split(' ').first;
-      final welcomeBackText = R.S.welcomeBackSubtitle;
+      final willOfferPrayer = await SharedPrefs.shouldShowDailyPrayerPrompt();
 
       await _welcomeTts.stop();
       await _welcomeTts.setLanguage("en-US");
       await _welcomeTts.setSpeechRate(0.5);
+      await _welcomeTts.awaitSpeakCompletion(true);
 
-      _welcomeTts.setCompletionHandler(() async {
-        _welcomeTts.setCompletionHandler(() {});
-        await _maybeOfferDailyPrayer(name);
-      });
-
-      await _welcomeTts.speak("$greeting, $firstName. $welcomeBackText");
+      if (willOfferPrayer) {
+        await _welcomeTts.speak("$greeting, $firstName.");
+      } else {
+        final welcomeBackText = R.S.welcomeBackSubtitle;
+        await _welcomeTts.speak("$greeting, $firstName. $welcomeBackText");
+      }
     } catch (e) {
       safePrint("TTS Welcome Error: $e");
     }
+
+    await _maybeOfferDailyPrayer(name);
   }
 
   Future<void> _maybeOfferDailyPrayer(String name) async {
-    if (!mounted) return;
+    if (!mounted || _prayerPromptTriggeredThisSession) return;
     final shouldShow = await SharedPrefs.shouldShowDailyPrayerPrompt();
     if (!shouldShow || !mounted) return;
 
+    _prayerPromptTriggeredThisSession = true;
     await SharedPrefs.markDailyPrayerPromptShown();
     if (!mounted) return;
 
@@ -281,8 +289,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
+                        Expanded(
+                          child: Row(
+                            children: [
                             Container(
                               width: 45,
                               height: 45,
@@ -326,21 +335,24 @@ class _HomeScreenState extends State<HomeScreen> {
                                   : null,
                             ),
                             12.horizontalSpace,
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                PrimaryText(
-                                  text:
-                                      '${TimeTeller.tellTimeOfTheDay()}, ${displayNameToUse.split(' ').first}',
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.accentTxt,
-                                ),
-                                SecondaryText(
-                                  text: R.S.readyToMake,
-                                  fontSize: 12,
-                                  color: theme.accentTxt.withOpacity(0.7),
-                                ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  PrimaryText(
+                                    text:
+                                        '${TimeTeller.tellTimeOfTheDay()}, ${displayNameToUse.split(' ').first}',
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.accentTxt,
+                                    maxLines: 1,
+                                  ),
+                                  SecondaryText(
+                                    text: R.S.readyToMake,
+                                    fontSize: 12,
+                                    color: theme.accentTxt.withOpacity(0.7),
+                                    maxLines: 1,
+                                  ),
                                 4.verticalSpace,
                                 Consumer<AppProvider>(
                                   builder: (context, appStore, _) {
@@ -392,8 +404,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ],
                             ),
+                            ),
                           ],
                         ),
+                        ),
+                        8.horizontalSpace,
                         Row(
                           children: [
                             Container(

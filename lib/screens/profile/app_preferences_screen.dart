@@ -10,6 +10,10 @@ class AppPreferencesScreen extends StatefulWidget {
 
 class _AppPreferencesScreenState extends State<AppPreferencesScreen> {
   bool _prayerPartnerEnabled = true;
+  bool _prayerAlarmsEnabled = true;
+  bool _canDrawOverlays = true;
+  TimeOfDay _morningPrayerTime = const TimeOfDay(hour: 6, minute: 0);
+  TimeOfDay _eveningPrayerTime = const TimeOfDay(hour: 22, minute: 0);
 
   @override
   void initState() {
@@ -20,9 +24,116 @@ class _AppPreferencesScreenState extends State<AppPreferencesScreen> {
 
   Future<void> _loadPrayerPartnerPref() async {
     final enabled = await SharedPrefs.getPrayerPartnerEnabled();
+    final alarmsEnabled = await SharedPrefs.getPrayerAlarmsEnabled();
+    final morningTime = await SharedPrefs.getMorningPrayerTime();
+    final eveningTime = await SharedPrefs.getEveningPrayerTime();
+    final canOverlay = await NotificationService().canDrawOverlays();
     if (mounted) {
-      setState(() => _prayerPartnerEnabled = enabled);
+      setState(() {
+        _prayerPartnerEnabled = enabled;
+        _prayerAlarmsEnabled = alarmsEnabled;
+        _canDrawOverlays = canOverlay;
+        _morningPrayerTime = morningTime;
+        _eveningPrayerTime = eveningTime;
+      });
     }
+  }
+
+  Future<void> _pickPrayerTime({required bool isMorning}) async {
+    final initial = isMorning ? _morningPrayerTime : _eveningPrayerTime;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      if (isMorning) {
+        _morningPrayerTime = picked;
+      } else {
+        _eveningPrayerTime = picked;
+      }
+    });
+
+    if (isMorning) {
+      await SharedPrefs.setMorningPrayerTime(picked);
+    } else {
+      await SharedPrefs.setEveningPrayerTime(picked);
+    }
+
+    if (_prayerAlarmsEnabled) {
+      await NotificationService().schedulePrayerAlarms();
+      final now = DateTime.now();
+      final targetToday = DateTime(
+        now.year,
+        now.month,
+        now.day,
+        picked.hour,
+        picked.minute,
+      );
+      final isTomorrow = !targetToday.isAfter(now);
+      if (mounted) {
+        context.showInAppNotification(
+          '${isMorning ? 'Morning' : 'Evening'} prayer alarm set for ${picked.format(context)}${isTomorrow ? ' (tomorrow)' : ' (today)'}.',
+          type: InAppNotificationType.success,
+        );
+      }
+      final canFullScreen =
+          await NotificationService().canUseFullScreenIntent();
+      if (!canFullScreen && mounted) {
+        context.showInAppNotification(
+          'Allow Full-Screen Notifications in settings so prayer alarms auto-open the app.',
+          type: InAppNotificationType.info,
+        );
+      }
+    }
+  }
+
+  Widget _prayerTimeTile(
+    BuildContext context,
+    String title,
+    TimeOfDay time,
+    VoidCallback onTap,
+  ) {
+    final AppTheme theme = context.watch();
+    return GlassContainer(
+      margin: const EdgeInsets.only(bottom: 12, left: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      gradient: theme.glassGradient,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.alarm_outlined,
+                color: theme.primaryBase,
+                size: 18,
+              ),
+              10.horizontalSpace,
+              PrimaryText(
+                text: title,
+                color: theme.accentTxt,
+                fontSize: 13,
+              ),
+            ],
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: theme.primaryBase.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: PrimaryText(
+              text: time.format(context),
+              color: theme.primaryBase,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    ).clickable(onTap);
   }
 
   Future<void> _checkNotificationPermission() async {
@@ -164,6 +275,101 @@ class _AppPreferencesScreenState extends State<AppPreferencesScreen> {
                     await SharedPrefs.setPrayerPartnerEnabled(v);
                   },
                 ),
+                _switchTile(
+                  context,
+                  'Prayer Alarms',
+                  _prayerAlarmsEnabled,
+                  (v) async {
+                    setState(() => _prayerAlarmsEnabled = v);
+                    await SharedPrefs.setPrayerAlarmsEnabled(v);
+                    if (v) {
+                      await NotificationService().schedulePrayerAlarms();
+                    } else {
+                      await NotificationService().cancelPrayerAlarms();
+                    }
+                  },
+                ),
+                if (_prayerAlarmsEnabled) ...[
+                  _prayerTimeTile(
+                    context,
+                    'Morning Prayer Time',
+                    _morningPrayerTime,
+                    () => _pickPrayerTime(isMorning: true),
+                  ),
+                  _prayerTimeTile(
+                    context,
+                    'Evening Prayer Time',
+                    _eveningPrayerTime,
+                    () => _pickPrayerTime(isMorning: false),
+                  ),
+                  if (!_canDrawOverlays)
+                    GlassContainer(
+                      margin: const EdgeInsets.only(bottom: 12, left: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      gradient: theme.glassGradient,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.open_in_new_rounded,
+                            color: theme.primaryBase,
+                            size: 18,
+                          ),
+                          10.horizontalSpace,
+                          Expanded(
+                            child: PrimaryText(
+                              text:
+                                  'Allow "Display over other apps" so alarms can open the app',
+                              color: theme.accentTxt,
+                              fontSize: 12,
+                            ),
+                          ),
+                          8.horizontalSpace,
+                          PrimaryText(
+                            text: 'Enable',
+                            color: theme.primaryBase,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ],
+                      ),
+                    ).clickable(() async {
+                      await NotificationService().openOverlaySettings();
+                      final allowed =
+                          await NotificationService().canDrawOverlays();
+                      if (mounted) {
+                        setState(() => _canDrawOverlays = allowed);
+                      }
+                    }),
+                  if (context.watch<AppAuthProvider>().isAdmin)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () async {
+                          await NotificationService().scheduleTestPrayerAlarm();
+                          if (mounted) {
+                            context.showInAppNotification(
+                              'Test prayer alarm set for 5 seconds. Close or lock the phone now.',
+                              type: InAppNotificationType.info,
+                            );
+                          }
+                        },
+                        icon: Icon(
+                          Icons.notifications_active_outlined,
+                          color: theme.primaryBase,
+                          size: 16,
+                        ),
+                        label: PrimaryText(
+                          text: 'Test Prayer Alarm (5s)',
+                          color: theme.primaryBase,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
                 24.verticalSpace,
                 PrimaryText(
                   text: 'Daily Insight Frequency',

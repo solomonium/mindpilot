@@ -10,12 +10,16 @@ class PrayerPartnerSheet extends StatefulWidget {
   final String userName;
   final String? calendarSummary;
   final bool speakPromptOnOpen;
+  final bool autoStartImmediately;
+  final String? alarmPeriod;
 
   const PrayerPartnerSheet({
     super.key,
     required this.userName,
     this.calendarSummary,
     this.speakPromptOnOpen = true,
+    this.autoStartImmediately = false,
+    this.alarmPeriod,
   });
 
   static Future<void> show(
@@ -23,6 +27,8 @@ class PrayerPartnerSheet extends StatefulWidget {
     required String userName,
     String? calendarSummary,
     bool speakPromptOnOpen = true,
+    bool autoStartImmediately = false,
+    String? alarmPeriod,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -32,6 +38,8 @@ class PrayerPartnerSheet extends StatefulWidget {
         userName: userName,
         calendarSummary: calendarSummary,
         speakPromptOnOpen: speakPromptOnOpen,
+        autoStartImmediately: autoStartImmediately,
+        alarmPeriod: alarmPeriod,
       ),
     );
   }
@@ -64,7 +72,12 @@ class _PrayerPartnerSheetState extends State<PrayerPartnerSheet> {
   void initState() {
     super.initState();
     _setupTts();
-    if (widget.speakPromptOnOpen) {
+    if (widget.autoStartImmediately) {
+      _stage = _PrayerStage.generating;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _startPrayer(includeGreeting: true);
+      });
+    } else if (widget.speakPromptOnOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _speakOfferPrompt();
       });
@@ -153,7 +166,10 @@ class _PrayerPartnerSheetState extends State<PrayerPartnerSheet> {
     }
   }
 
-  Future<void> _startPrayer({String? intent}) async {
+  Future<void> _startPrayer({
+    String? intent,
+    bool includeGreeting = false,
+  }) async {
     if (_isListening) {
       await _speech.stop();
     }
@@ -172,6 +188,8 @@ class _PrayerPartnerSheetState extends State<PrayerPartnerSheet> {
       userName: widget.userName,
       intent: trimmedIntent,
       calendarSummary: widget.calendarSummary,
+      includeGreeting: includeGreeting,
+      periodOverride: widget.alarmPeriod,
       context: mounted ? context : null,
     );
 
@@ -498,70 +516,75 @@ class _PrayerPartnerSheetState extends State<PrayerPartnerSheet> {
           ),
         ),
         16.verticalSpace,
-        Row(
-          children: [
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.primaryBase,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.primaryBase,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: _togglePlayback,
+                icon: Icon(
+                  _isSpeaking ? Icons.stop_rounded : Icons.volume_up_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                label: PrimaryText(
+                  text: _isSpeaking ? 'Stop Voice' : 'Listen Again',
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
               ),
-              onPressed: _togglePlayback,
-              icon: Icon(
-                _isSpeaking ? Icons.stop_rounded : Icons.volume_up_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-              label: PrimaryText(
-                text: _isSpeaking ? 'Stop Voice' : 'Listen Again',
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-            10.horizontalSpace,
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(
-                  color: _savedToJournal
-                      ? Colors.green
-                      : theme.accentTxt.withValues(alpha: 0.25),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: _savedToJournal
+                        ? Colors.green
+                        : theme.accentTxt.withValues(alpha: 0.25),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                onPressed: _savedToJournal || _isSaving ? null : _saveToJournal,
+                icon: Icon(
+                  _savedToJournal
+                      ? Icons.check_circle_outline
+                      : Icons.bookmark_add_outlined,
+                  color: _savedToJournal ? Colors.green : theme.accentTxt,
+                  size: 18,
+                ),
+                label: PrimaryText(
+                  text: _savedToJournal
+                      ? 'Saved'
+                      : (_isSaving ? 'Saving...' : 'Save to Journal'),
+                  fontSize: 13,
+                  color: _savedToJournal ? Colors.green : theme.accentTxt,
                 ),
               ),
-              onPressed: _savedToJournal || _isSaving ? null : _saveToJournal,
-              icon: Icon(
-                _savedToJournal
-                    ? Icons.check_circle_outline
-                    : Icons.bookmark_add_outlined,
-                color: _savedToJournal ? Colors.green : theme.accentTxt,
-                size: 18,
+              TextButton(
+                onPressed: () {
+                  _tts.stop();
+                  Navigator.of(context).pop();
+                },
+                child: PrimaryText(
+                  text: 'Amen',
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: theme.primaryBase,
+                ),
               ),
-              label: PrimaryText(
-                text: _savedToJournal
-                    ? 'Saved'
-                    : (_isSaving ? 'Saving...' : 'Save to Journal'),
-                fontSize: 13,
-                color: _savedToJournal ? Colors.green : theme.accentTxt,
-              ),
-            ),
-            const Spacer(),
-            TextButton(
-              onPressed: () {
-                _tts.stop();
-                Navigator.of(context).pop();
-              },
-              child: PrimaryText(
-                text: 'Amen',
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: theme.primaryBase,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

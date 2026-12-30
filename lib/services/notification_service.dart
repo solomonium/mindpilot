@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:mindpilot/export.dart';
+import 'package:mindpilot/agentic/ui/prayer_partner_sheet.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -67,8 +68,14 @@ class NotificationService {
   bool _isAlarmPlaying = false;
   StreamSubscription? _playerCompleteSubscription;
   bool _inviteAudioInitialized = false;
+  Timer? _morningPrayerTimer;
+  Timer? _eveningPrayerTimer;
 
   String? _pendingPayload;
+
+  bool get hasPendingPrayerPayload =>
+      _pendingPayload == 'prayer_alarm_morning' ||
+      _pendingPayload == 'prayer_alarm_evening';
 
   void setPendingPayload(String? payload) {
     _pendingPayload = payload;
@@ -82,6 +89,9 @@ class NotificationService {
 
   static const MethodChannel _permissionChannel = MethodChannel(
     'com.mindpilot.app/permissions',
+  );
+  static const MethodChannel _prayerAlarmChannel = MethodChannel(
+    'com.mindpilot.app/prayer_alarm',
   );
 
   Future<bool> canUseFullScreenIntent() async {
@@ -179,6 +189,26 @@ class NotificationService {
       },
     );
 
+    if (Platform.isAndroid) {
+      _prayerAlarmChannel.setMethodCallHandler((call) async {
+        if (call.method == 'onPrayerAlarmTriggered') {
+          final payload = call.arguments as String?;
+          if (payload != null && payload.isNotEmpty) {
+            handleNotificationClick(payload);
+          }
+        }
+      });
+      try {
+        final String? nativePayload = await _prayerAlarmChannel
+            .invokeMethod<String>('getInitialPrayerPayload');
+        if (nativePayload != null && nativePayload.isNotEmpty) {
+          setPendingPayload(nativePayload);
+        }
+      } catch (e) {
+        safePrint('getInitialPrayerPayload error: $e');
+      }
+    }
+
     try {
       final NotificationAppLaunchDetails? notificationAppLaunchDetails =
           await _localNotifications.getNotificationAppLaunchDetails();
@@ -255,6 +285,17 @@ class NotificationService {
         enableVibration: true,
       );
 
+      const AndroidNotificationChannel prayerChannel = AndroidNotificationChannel(
+        'prayer_alarm_channel_v1',
+        'Daily Prayer Alarms',
+        description: 'Daily morning and evening prayer alarms',
+        importance: Importance.max,
+        playSound: true,
+        sound: RawResourceAndroidNotificationSound('alarm'),
+        enableVibration: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+      );
+
       final androidPlugin = _localNotifications
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
@@ -265,6 +306,7 @@ class NotificationService {
       await androidPlugin?.createNotificationChannel(focusChannel);
       await androidPlugin?.createNotificationChannel(inviteChannel);
       await androidPlugin?.createNotificationChannel(gameStartChannel);
+      await androidPlugin?.createNotificationChannel(prayerChannel);
       await androidPlugin?.requestNotificationsPermission();
       await androidPlugin?.requestExactAlarmsPermission();
     }
@@ -635,6 +677,29 @@ class NotificationService {
 
     if (payload.startsWith('focus_session|')) {
       playAlarmSound();
+    }
+
+    if (payload == 'prayer_alarm_morning' || payload == 'prayer_alarm_evening') {
+      stopAlarmSound();
+      final context = R.N.navKey.currentContext;
+      if (context != null) {
+        final auth = context.read<AppAuthProvider>();
+        final rawName =
+            auth.displayName ?? auth.user?.displayName ?? 'Friend';
+        final firstName = rawName.trim().isEmpty
+            ? 'Friend'
+            : rawName.trim().split(' ').first;
+
+        PrayerPartnerSheet.show(
+          context,
+          userName: firstName,
+          autoStartImmediately: true,
+          alarmPeriod:
+              payload == 'prayer_alarm_morning' ? 'morning' : 'evening',
+        );
+      }
+      unawaited(schedulePrayerAlarms());
+      return;
     }
 
     if (payload == 'update') {
@@ -1224,6 +1289,354 @@ class NotificationService {
 
   Future<void> cancelMorningInsightReminder() async {
     await _localNotifications.cancel(id: 3);
+  }
+
+  Future<void> schedulePrayerAlarms() async {
+    final enabled = await SharedPrefs.getPrayerAlarmsEnabled();
+    if (!enabled) {
+      await cancelPrayerAlarms();
+      return;
+    }
+
+    if (Platform.isAndroid) {
+      final androidPlugin = _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.requestNotificationsPermission();
+      await androidPlugin?.requestExactAlarmsPermission();
+    }
+
+    final bool hasFullScreenPermission = await canUseFullScreenIntent();
+
+    final androidDetails = AndroidNotificationDetails(
+      'task_alarm_channel_v5',
+      'Task Alarms',
+      channelDescription: 'Alarms for scheduled tasks and daily prayers',
+      importance: Importance.max,
+      priority: Priority.max,
+      ticker: 'Prayer Alarm',
+      category: AndroidNotificationCategory.alarm,
+      fullScreenIntent: hasFullScreenPermission,
+      playSound: true,
+      sound: const RawResourceAndroidNotificationSound('alarm'),
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      enableVibration: true,
+    );
+
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+      sound: 'alarm.mp3',
+    );
+
+    final details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
+
+    await cancelPrayerAlarms();
+
+    await _ensureLocalTimezone();
+
+    final morningTime = await SharedPrefs.getMorningPrayerTime();
+    final eveningTime = await SharedPrefs.getEveningPrayerTime();
+
+    if (Platform.isAndroid) {
+      final morningTarget = _nextLocalDateTime(
+        morningTime.hour,
+        morningTime.minute,
+      );
+      await _scheduleNativePrayerAlarm(
+        id: 10,
+        triggerAtMillis: morningTarget.millisecondsSinceEpoch,
+        payload: 'prayer_alarm_morning',
+        title: 'Morning Prayer Time 🙏',
+        body: 'Start your morning with a short prayer in MindPilot.',
+        hour: morningTime.hour,
+        minute: morningTime.minute,
+        repeating: true,
+      );
+
+      final eveningTarget = _nextLocalDateTime(
+        eveningTime.hour,
+        eveningTime.minute,
+      );
+      await _scheduleNativePrayerAlarm(
+        id: 11,
+        triggerAtMillis: eveningTarget.millisecondsSinceEpoch,
+        payload: 'prayer_alarm_evening',
+        title: 'Evening Prayer Time 🙏',
+        body: 'Wind down your day with a quiet prayer in MindPilot.',
+        hour: eveningTime.hour,
+        minute: eveningTime.minute,
+        repeating: true,
+      );
+    } else {
+      await _scheduleSinglePrayerAlarm(
+        id: 10,
+        hour: morningTime.hour,
+        minute: morningTime.minute,
+        title: 'Morning Prayer Time 🙏',
+        body: 'Start your morning with a short prayer in MindPilot.',
+        details: details,
+        payload: 'prayer_alarm_morning',
+      );
+
+      await _scheduleSinglePrayerAlarm(
+        id: 11,
+        hour: eveningTime.hour,
+        minute: eveningTime.minute,
+        title: 'Evening Prayer Time 🙏',
+        body: 'Wind down your day with a quiet prayer in MindPilot.',
+        details: details,
+        payload: 'prayer_alarm_evening',
+      );
+    }
+
+    _scheduleForegroundPrayerTimers(morningTime, eveningTime);
+  }
+
+  DateTime _nextLocalDateTime(int hour, int minute) {
+    final now = DateTime.now();
+    var target = DateTime(now.year, now.month, now.day, hour, minute);
+    if (!target.isAfter(now)) {
+      target = target.add(const Duration(days: 1));
+    }
+    return target;
+  }
+
+  Future<void> _scheduleNativePrayerAlarm({
+    required int id,
+    required int triggerAtMillis,
+    required String payload,
+    required String title,
+    required String body,
+    required int hour,
+    required int minute,
+    required bool repeating,
+  }) async {
+    try {
+      await _prayerAlarmChannel.invokeMethod('schedulePrayerAlarm', {
+        'id': id,
+        'triggerAtMillis': triggerAtMillis,
+        'payload': payload,
+        'title': title,
+        'body': body,
+        'hour': hour,
+        'minute': minute,
+        'repeating': repeating,
+      });
+      safePrint('Scheduled native prayer alarm ($id) at $triggerAtMillis');
+    } catch (e) {
+      safePrint('Failed to schedule native prayer alarm ($id): $e');
+    }
+  }
+
+  /// Schedules a one-off prayer alarm 5 seconds from now for testing closed/locked launch.
+  Future<void> scheduleTestPrayerAlarm() async {
+    if (Platform.isAndroid) {
+      final androidPlugin = _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.requestNotificationsPermission();
+      await androidPlugin?.requestExactAlarmsPermission();
+
+      final target = DateTime.now().add(const Duration(seconds: 5));
+      await _scheduleNativePrayerAlarm(
+        id: 12,
+        triggerAtMillis: target.millisecondsSinceEpoch,
+        payload: target.hour < 15
+            ? 'prayer_alarm_morning'
+            : 'prayer_alarm_evening',
+        title: 'Prayer Time 🙏',
+        body: 'Opening MindPilot for your spoken prayer.',
+        hour: target.hour,
+        minute: target.minute,
+        repeating: false,
+      );
+      return;
+    }
+
+    await _ensureLocalTimezone();
+    final bool hasFullScreenPermission = await canUseFullScreenIntent();
+
+    final androidDetails = AndroidNotificationDetails(
+      'task_alarm_channel_v5',
+      'Task Alarms',
+      channelDescription: 'Alarms for scheduled tasks and daily prayers',
+      importance: Importance.max,
+      priority: Priority.max,
+      ticker: 'Prayer Alarm',
+      category: AndroidNotificationCategory.alarm,
+      fullScreenIntent: hasFullScreenPermission,
+      playSound: true,
+      sound: const RawResourceAndroidNotificationSound('alarm'),
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      enableVibration: true,
+    );
+
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+      sound: 'alarm.mp3',
+    );
+
+    final details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
+
+    final scheduledDate = tz.TZDateTime.now(
+      tz.local,
+    ).add(const Duration(seconds: 5));
+
+    await _localNotifications.zonedSchedule(
+      id: 12,
+      title: 'Prayer Time 🙏',
+      body: 'Tap or unlock to begin your spoken prayer in MindPilot.',
+      scheduledDate: scheduledDate,
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      payload: DateTime.now().hour < 15
+          ? 'prayer_alarm_morning'
+          : 'prayer_alarm_evening',
+    );
+  }
+
+  Future<void> _ensureLocalTimezone() async {
+    try {
+      tz.initializeTimeZones();
+    } catch (_) {}
+    try {
+      final String timeZoneName =
+          (await FlutterTimezone.getLocalTimezone()).identifier;
+      tz.setLocalLocation(tz.getLocation(timeZoneName));
+    } catch (e) {
+      safePrint('Timezone lookup fallback: $e');
+    }
+  }
+
+  void _scheduleForegroundPrayerTimers(
+    TimeOfDay morningTime,
+    TimeOfDay eveningTime,
+  ) {
+    _morningPrayerTimer?.cancel();
+    _eveningPrayerTimer?.cancel();
+
+    final morningDelay = _durationUntilLocalTime(
+      morningTime.hour,
+      morningTime.minute,
+    );
+    _morningPrayerTimer = Timer(morningDelay, () async {
+      if (await SharedPrefs.getPrayerAlarmsEnabled()) {
+        handleNotificationClick('prayer_alarm_morning');
+      }
+      await schedulePrayerAlarms();
+    });
+
+    final eveningDelay = _durationUntilLocalTime(
+      eveningTime.hour,
+      eveningTime.minute,
+    );
+    _eveningPrayerTimer = Timer(eveningDelay, () async {
+      if (await SharedPrefs.getPrayerAlarmsEnabled()) {
+        handleNotificationClick('prayer_alarm_evening');
+      }
+      await schedulePrayerAlarms();
+    });
+  }
+
+  Duration _durationUntilLocalTime(int hour, int minute) {
+    final now = DateTime.now();
+    var target = DateTime(now.year, now.month, now.day, hour, minute);
+    if (!target.isAfter(now)) {
+      target = target.add(const Duration(days: 1));
+    }
+    return target.difference(now);
+  }
+
+  Future<void> _scheduleSinglePrayerAlarm({
+    required int id,
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+    required NotificationDetails details,
+    required String payload,
+  }) async {
+    final scheduledDate = _nextInstanceOfTime(hour, minute);
+    try {
+      await _localNotifications.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: payload,
+      );
+      safePrint(
+        'Scheduled prayer alarm ($id) via exactAllowWhileIdle at $scheduledDate',
+      );
+    } catch (e) {
+      safePrint('Exact prayer alarm ($hour:$minute) failed: $e');
+      try {
+        await _localNotifications.zonedSchedule(
+          id: id,
+          title: title,
+          body: body,
+          scheduledDate: scheduledDate,
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.time,
+          payload: payload,
+        );
+      } catch (fallbackErr) {
+        safePrint('Inexact prayer alarm ($hour:$minute) failed: $fallbackErr');
+      }
+    }
+  }
+
+  Future<void> cancelPrayerAlarms() async {
+    _morningPrayerTimer?.cancel();
+    _morningPrayerTimer = null;
+    _eveningPrayerTimer?.cancel();
+    _eveningPrayerTimer = null;
+    if (Platform.isAndroid) {
+      try {
+        await _prayerAlarmChannel.invokeMethod('cancelPrayerAlarm', {'id': 10});
+        await _prayerAlarmChannel.invokeMethod('cancelPrayerAlarm', {'id': 11});
+        await _prayerAlarmChannel.invokeMethod('cancelPrayerAlarm', {'id': 12});
+      } catch (_) {}
+    }
+    await _localNotifications.cancel(id: 10);
+    await _localNotifications.cancel(id: 11);
+  }
+
+  tz.TZDateTime _nextInstanceOfTime(int hour, int minute) {
+    try {
+      tz.local;
+    } catch (_) {
+      return tz.TZDateTime.now(tz.UTC).add(const Duration(hours: 1));
+    }
+    final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
+    tz.TZDateTime scheduledDate = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+    if (scheduledDate.isBefore(now)) {
+      scheduledDate = scheduledDate.add(const Duration(days: 1));
+    }
+    return scheduledDate;
   }
 
   tz.TZDateTime _nextInstanceOfMorning() {

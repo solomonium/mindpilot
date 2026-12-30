@@ -60,6 +60,21 @@ class JournalProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> deleteJournalEntries(Iterable<int> ids) async {
+    final idSet = ids.toSet();
+    if (idSet.isEmpty) return;
+
+    for (final entry in _entries.where((e) => e.id != null && idSet.contains(e.id))) {
+      if (entry.remoteId != null) {
+        SyncService().deleteJournalFromFirestore(entry.remoteId!);
+      }
+      await _dbHelper.deleteEntry(entry.id!);
+    }
+
+    _entries.removeWhere((e) => e.id != null && idSet.contains(e.id));
+    notifyListeners();
+  }
+
   Future<void> addEntry({required String text, String? mood, String? title}) async {
     final now = DateTime.now();
     final date = DateFormat('MMM dd, yyyy').format(now);

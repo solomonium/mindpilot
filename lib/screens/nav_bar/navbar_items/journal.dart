@@ -29,6 +29,86 @@ class _JournalEntriesScreenState extends State<JournalEntriesScreen> {
   }
 
   Color? _selectedTextColor;
+  bool _isSelectionMode = false;
+  final Set<int> _selectedIds = {};
+
+  void _enterSelectionMode(int? id) {
+    setState(() {
+      _isSelectionMode = true;
+      if (id != null) {
+        _selectedIds.add(id);
+      }
+    });
+  }
+
+  void _exitSelectionMode() {
+    setState(() {
+      _isSelectionMode = false;
+      _selectedIds.clear();
+    });
+  }
+
+  void _toggleSelection(int? id) {
+    if (id == null) return;
+    setState(() {
+      if (_selectedIds.contains(id)) {
+        _selectedIds.remove(id);
+      } else {
+        _selectedIds.add(id);
+      }
+    });
+  }
+
+  Future<void> _confirmBulkDelete(
+    BuildContext context,
+    JournalProvider journal,
+  ) async {
+    if (_selectedIds.isEmpty) return;
+    final AppTheme theme = context.read();
+    final count = _selectedIds.length;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: theme.brandDark,
+        title: PrimaryText(
+          text: R.S.deleteEntry,
+          color: theme.accentTxt,
+        ),
+        content: SecondaryText(
+          text: 'Delete $count selected ${count == 1 ? 'entry' : 'entries'}?',
+          color: theme.accentTxt.withValues(alpha: 0.7),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: SecondaryText(
+              text: R.S.cancel,
+              color: theme.accentTxt.withValues(alpha: 0.5),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: PrimaryText(
+              text: R.S.delete,
+              color: theme.errorPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await journal.deleteJournalEntries(_selectedIds);
+      _exitSelectionMode();
+      if (context.mounted) {
+        context.showInAppNotification(
+          '$count ${count == 1 ? 'entry' : 'entries'} deleted',
+          type: InAppNotificationType.success,
+        );
+      }
+    }
+  }
 
   Widget _colorPickerItem(
     BuildContext context,
@@ -81,18 +161,75 @@ class _JournalEntriesScreenState extends State<JournalEntriesScreen> {
   @override
   Widget build(BuildContext context) {
     AppTheme theme = context.watch();
+    final journalProvider = context.watch<JournalProvider>();
+    final entries = journalProvider.entries;
+    final selectableIds = entries
+        .map((e) => e.id)
+        .whereType<int>()
+        .toList();
+    final allSelected =
+        selectableIds.isNotEmpty &&
+        selectableIds.every((id) => _selectedIds.contains(id));
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: _isSelectionMode
+            ? IconButton(
+                icon: Icon(Icons.close, color: theme.accentTxt),
+                onPressed: _exitSelectionMode,
+              )
+            : null,
         title: PrimaryText(
-          text: R.S.myJournal,
+          text: _isSelectionMode
+              ? '${_selectedIds.length} selected'
+              : R.S.myJournal,
           color: theme.accentTxt,
           fontSize: 18,
           fontWeight: FontWeight.bold,
         ),
         centerTitle: true,
+        actions: [
+          if (_isSelectionMode) ...[
+            IconButton(
+              tooltip: allSelected ? 'Deselect all' : 'Select all',
+              icon: Icon(
+                allSelected ? Icons.deselect : Icons.select_all,
+                color: theme.accentTxt,
+              ),
+              onPressed: () {
+                setState(() {
+                  if (allSelected) {
+                    _selectedIds.clear();
+                  } else {
+                    _selectedIds
+                      ..clear()
+                      ..addAll(selectableIds);
+                  }
+                });
+              },
+            ),
+            IconButton(
+              tooltip: 'Delete selected',
+              icon: Icon(
+                Icons.delete_outline,
+                color: _selectedIds.isEmpty
+                    ? theme.accentTxt.withValues(alpha: 0.3)
+                    : theme.errorPrimary,
+              ),
+              onPressed: _selectedIds.isEmpty
+                  ? null
+                  : () => _confirmBulkDelete(context, journalProvider),
+            ),
+          ] else if (entries.isNotEmpty)
+            IconButton(
+              tooltip: 'Select entries to delete',
+              icon: Icon(Icons.checklist_rounded, color: theme.accentTxt),
+              onPressed: () => _enterSelectionMode(null),
+            ),
+        ],
       ),
       body: Stack(
         children: [
@@ -187,9 +324,14 @@ class _JournalEntriesScreenState extends State<JournalEntriesScreen> {
                         itemCount: entries.length,
                         itemBuilder: (context, index) {
                           final entry = entries[index];
+                          final isSelected =
+                              entry.id != null &&
+                              _selectedIds.contains(entry.id);
                           return Dismissible(
                             key: Key(entry.id.toString()),
-                            direction: DismissDirection.endToStart,
+                            direction: _isSelectionMode
+                                ? DismissDirection.none
+                                : DismissDirection.endToStart,
                             background: Container(
                               alignment: Alignment.centerRight,
                               padding: const EdgeInsets.only(right: 20),
@@ -252,13 +394,23 @@ class _JournalEntriesScreenState extends State<JournalEntriesScreen> {
                                 );
                               }
                             },
-                            child: _entryCard(
-                              context,
-                              entry.date,
-                              entry.text,
-                              entry.mood,
-                              entry.time,
-                              entry.title,
+                            child: GestureDetector(
+                              onLongPress: () => _enterSelectionMode(entry.id),
+                              onTap: _isSelectionMode
+                                  ? () => _toggleSelection(entry.id)
+                                  : null,
+                              child: _entryCard(
+                                context,
+                                entry.date,
+                                entry.text,
+                                entry.mood,
+                                entry.time,
+                                entry.title,
+                                isSelectionMode: _isSelectionMode,
+                                isSelected: isSelected,
+                                onToggleSelect: () =>
+                                    _toggleSelection(entry.id),
+                              ),
                             ),
                           );
                         },
@@ -289,15 +441,29 @@ class _JournalEntriesScreenState extends State<JournalEntriesScreen> {
     String text,
     String mood,
     String time,
-    String? title,
-  ) {
+    String? title, {
+    bool isSelectionMode = false,
+    bool isSelected = false,
+    VoidCallback? onToggleSelect,
+  }) {
     AppTheme theme = context.watch();
     return GlassContainer(
       margin: const EdgeInsets.only(bottom: 16),
       gradient: theme.glassGradient,
+      border: isSelected
+          ? Border.all(color: theme.primaryBase, width: 1.5)
+          : null,
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
+          enabled: !isSelectionMode,
+          leading: isSelectionMode
+              ? Checkbox(
+                  value: isSelected,
+                  activeColor: theme.primaryBase,
+                  onChanged: (_) => onToggleSelect?.call(),
+                )
+              : null,
           iconColor: theme.accentTxt,
           collapsedIconColor: theme.accentTxt.withValues(alpha: 0.5),
           title: Row(
